@@ -6,7 +6,7 @@ const cartuchos = (() => {
 	const p = pag.elementos[4];
 	const W = 320, H = S.H, PANT = { w: 320, h: 240 };
 	const B = { arriba: 1, abajo: 2, izq: 4, der: 8, fuego: 16, select: 32, reset: 64 };
-	const NOMBRES = ['GLOTON', 'RIO', 'ASEDIO'], COLORES = [['#fce000', '#50c83c'], ['#3c64fc', '#5cd8e8'], ['#a040c8', '#f070b0']];
+	const NOMBRES = ['GLOTON', 'RIO', 'ASEDIO', 'RUTA'], COLORES = [['#fce000', '#50c83c'], ['#3c64fc', '#5cd8e8'], ['#a040c8', '#f070b0'], ['#d82800', '#fc7c00']];
 	let at = null, mem = null, activo = false, botonesToque = 0;
 	p.style.background = '#0d0c0b';
 
@@ -227,7 +227,7 @@ const cartuchos = (() => {
 		sonido();
 		const j = at.atJuego();
 		if (j !== antesJuego) { antesJuego = j; pintarCartucho(j); }
-		if (t - guardadoT > 2000) { guardadoT = t; guardado.poner('recordsCartuchos', [0, 1, 2].map(k => at.atRecord(k))); }
+		if (t - guardadoT > 2000) { guardadoT = t; guardado.poner('recordsCartuchos', [0, 1, 2, 3].map(k => at.atRecord(k))); }
 	}
 	function pintar() {
 		const src = new Uint8Array(mem.buffer, at.atPixeles(), 160 * 120), pal = new Uint8Array(mem.buffer, at.atPaleta(), 18 * 3), d = img.data;
@@ -247,7 +247,7 @@ const cartuchos = (() => {
 			fetch('wasm/cartucho.wasm').then(r => r.arrayBuffer()).then(b => WebAssembly.instantiate(b)).then(({ instance }) => {
 				at = instance.exports; mem = at.memory;
 				at.atIniciar((Math.random() * 4294967295) >>> 0 || 1);
-				guardado.leer('recordsCartuchos', [0, 0, 0]).forEach((v, k) => at.atPonerRecord(k, v | 0));
+				guardado.leer('recordsCartuchos', [0, 0, 0, 0]).forEach((v, k) => at.atPonerRecord(k, v | 0));
 				at.atPaso(0);
 				ponerActivo(pag.actual === 4 && !document.hidden);
 				pintar();   /* que se vea el menú aunque todavía no esté en la página */
