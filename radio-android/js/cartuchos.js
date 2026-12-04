@@ -6,7 +6,6 @@ const cartuchos = (() => {
 	const p = pag.elementos[4];
 	const W = 320, H = S.H, PANT = { w: 320, h: 240 };
 	const B = { arriba: 1, abajo: 2, izq: 4, der: 8, fuego: 16, select: 32, reset: 64 };
-	const NOMBRES = ['GLOTON', 'RIO', 'ASEDIO', 'RUTA'], COLORES = [['#fce000', '#50c83c'], ['#3c64fc', '#5cd8e8'], ['#a040c8', '#f070b0'], ['#d82800', '#fc7c00']];
 	let at = null, mem = null, activo = false, botonesToque = 0;
 	p.style.background = '#0d0c0b';
 
@@ -16,6 +15,7 @@ const cartuchos = (() => {
 	p.appendChild(pantalla);
 	const pctx = pantalla.getContext('2d'), img = pctx.createImageData(160, 120);
 	const tubo = lienzo(PANT.w, PANT.h, p, 0, 0);
+	tubo.style.pointerEvents = 'none';   /* los toques pasan a la pantalla (para elegir cartucho) */
 	(ctx => {   /* las líneas del tubo y la luz de los bordes */
 		ctx.fillStyle = 'rgba(0,0,0,.22)';
 		for (let y = 1; y < PANT.h; y += 2) ctx.fillRect(0, y, PANT.w, 0.6);
@@ -59,6 +59,10 @@ const cartuchos = (() => {
 
 	/* el cartucho puesto en la ranura: la etiqueta dice cuál es */
 	const cartucho = lienzo(120, 30, p, 100, yRayas + 2);
+	/* 1.48: el nombre y los colores de cada cartucho salen de los juegos (hay 14) */
+	function nombre(j) { const p0 = at.atNombre(j), b = new Uint8Array(mem.buffer); let t = ''; for (let i = p0; b[i] && t.length < 20; i++) t += String.fromCharCode(b[i]); return t; }
+	function colorPaleta(i) { if (!at) return '#888'; const pal = new Uint8Array(mem.buffer, at.atPaleta(), 18 * 3); return `rgb(${pal[i * 3]},${pal[i * 3 + 1]},${pal[i * 3 + 2]})`; }
+	const cuantos = () => (at && at.atCuantos ? at.atCuantos() : 4);
 	function pintarCartucho(j) {
 		const ctx = cartucho.ctx;
 		ctx.clearRect(0, 0, 120, 30);
@@ -66,29 +70,49 @@ const cartuchos = (() => {
 		ctx.fillStyle = '#1c1b1a'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(10, 0, 100, 27, 2) : ctx.rect(10, 0, 100, 27); ctx.fill();
 		ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.fillRect(10, 0, 100, 1);
 		/* la etiqueta: franjas de color y el nombre */
-		const c = j >= 0 ? COLORES[j] : ['#d82800', '#fce000'];
+		const c = [0, 1].map(k => colorPaleta(at ? at.atEtiqueta(j, k) : (k ? 6 : 4)));
 		ctx.fillStyle = '#f2eee4'; ctx.fillRect(16, 3, 88, 18);
 		ctx.fillStyle = c[0]; ctx.fillRect(16, 3, 88, 4);
 		ctx.fillStyle = c[1]; ctx.fillRect(16, 7, 88, 2);
 		ctx.fillStyle = '#1a1a1a'; ctx.font = `bold 9px ${LETRA}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-		ctx.fillText(j >= 0 ? NOMBRES[j] : 'CARTUCHOS', 60, 15.5);
+		ctx.fillText(at ? nombre(j) : 'CARTUCHOS', 60, 15.5);
 	}
 	pintarCartucho(-1);
+	/* 1.48: tocar el cartucho = el siguiente (como SELECT); tocar la pantalla en el menú = elegir y jugar */
+	boton(cartucho, () => { pendientes |= B.select; despertarSonido(); });
+	pantalla.addEventListener('pointerup', e => {
+		if (!at || fuePagina()) return;
+		const q = enEscenario(e);
+		at.atTocar(Math.floor(q.x / 2), Math.floor(q.y / 2));
+		despertarSonido(); pintar();
+	});
 
 	/* SELECT y RESET: palanquitas de metal sobre la madera */
 	function palanca(x, nombre, bit) {
 		const z = div(p, x - 26, yMadera, 52, 40);
 		const l = lienzo(52, 40, z, 0, 0);
+		/* 1.48: una palanquita cromada y pulida: la ranura hundida en la madera, el vástago y la cabeza redondeada, que
+		   baja al apretarla */
+		const cromo = (ctx, x0, x1, y0) => degrade(ctx, ['#5e5e5c', '#d9d9d6', '#ffffff', '#a9a9a6', '#6d6d6a', '#c9c9c6'], x0, y0, x1, y0, [0, 0.22, 0.38, 0.6, 0.82, 1]);
 		const pintar = abajo => {
 			const ctx = l.ctx; ctx.clearRect(0, 0, 52, 40);
-			ctx.fillStyle = '#1a0e06'; ctx.fillRect(14, 6, 24, 16);
-			ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(14, 6, 24, 2);
-			const y = abajo ? 13 : 7;
-			ctx.fillStyle = degrade(ctx, ['#f4f4f2', '#a6a6a4', '#d8d8d6'], 16, y, 36, y);
-			ctx.fillRect(17, y, 18, 8);
-			ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(17, y + 7, 18, 1);
-			ctx.fillStyle = 'rgba(255,230,190,.75)'; ctx.font = `bold 7px ${LETRA}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-			ctx.fillText(nombre, 26, 31);
+			/* la placa: un rectángulo hundido con bisel */
+			ctx.fillStyle = 'rgba(255,220,170,.18)'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(13, 3, 26, 24, 3) : ctx.rect(13, 3, 26, 24); ctx.fill();
+			ctx.fillStyle = '#120904'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(14, 4, 24, 22, 2.5) : ctx.rect(14, 4, 24, 22); ctx.fill();
+			ctx.fillStyle = degrade(ctx, ['rgba(0,0,0,.85)', 'rgba(0,0,0,0)'], 0, 4, 0, 10); ctx.fillRect(14, 4, 24, 6);
+			ctx.fillStyle = '#000'; ctx.fillRect(22, 9, 8, 12);   /* la ranura */
+			/* el vástago: del pivote (al medio) a la cabeza, arriba o abajo */
+			const yc = abajo ? 21 : 9, yp = 15;
+			ctx.fillStyle = cromo(ctx, 23, 29, 0); ctx.fillRect(23, Math.min(yc, yp), 6, Math.abs(yc - yp));
+			/* la cabeza: un cilindro cromado acostado, con brillo arriba y sombra abajo */
+			ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 2 * S.R; ctx.shadowOffsetY = (abajo ? 0.5 : 1.5) * S.R;
+			ctx.fillStyle = cromo(ctx, 16, 36, 0); ctx.beginPath(); ctx.roundRect ? ctx.roundRect(16, yc - 4, 20, 8, 4) : ctx.rect(16, yc - 4, 20, 8); ctx.fill(); ctx.restore();
+			ctx.fillStyle = degrade(ctx, ['rgba(255,255,255,.75)', 'rgba(255,255,255,0)', 'rgba(0,0,0,.35)'], 0, yc - 4, 0, yc + 4, [0, 0.45, 1]);
+			ctx.beginPath(); ctx.roundRect ? ctx.roundRect(16, yc - 4, 20, 8, 4) : ctx.rect(16, yc - 4, 20, 8); ctx.fill();
+			ctx.strokeStyle = 'rgba(40,40,38,.6)'; ctx.lineWidth = 0.5; ctx.stroke();
+			ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.fillRect(19, yc - 2.6, 7, 0.8);
+			ctx.fillStyle = 'rgba(255,230,190,.8)'; ctx.font = `bold 7px ${LETRA}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+			ctx.fillText(nombre, 26, 34);
 		};
 		pintar(false);
 		boton(z, () => {}, { abajo: () => { pintar(true); botonesToque |= bit; pendientes |= bit; }, arriba: () => { pintar(false); setTimeout(() => { botonesToque &= ~bit; }, 60); }, cancelado: () => { pintar(false); botonesToque &= ~bit; } });
@@ -120,17 +144,30 @@ const cartuchos = (() => {
 		ctx.fillStyle = g; ctx.beginPath(); ctx.arc(30, 30, 17, 0, 7); ctx.fill();
 		ctx.strokeStyle = 'rgba(255,255,255,.1)'; ctx.lineWidth = 0.8;
 		for (let r = 6; r < 16; r += 3) { ctx.beginPath(); ctx.arc(30, 30, r, 0, 7); ctx.stroke(); }
+		/* 1.48: el brillo de la perilla pulida */
+		ctx.fillStyle = degrade(ctx, ['rgba(255,255,255,.55)', 'rgba(255,255,255,0)'], 0, 15, 0, 27); ctx.beginPath(); ctx.ellipse(26, 21, 9, 5, -0.3, 0, 7); ctx.fill();
+		ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.ellipse(24, 19, 3, 1.4, -0.3, 0, 7); ctx.fill();
 	})(palo.ctx);
 	palo.style.transition = 'transform .05s';
 	const rojo = lienzo(96, 96, p, cb.x - 48, cb.y - 48);
+	/* 1.48: el botón rojo: aro de metal pulido, una canaleta negra y la cúpula roja brillante */
 	function pintarRojo(ap) {
 		const ctx = rojo.ctx; ctx.clearRect(0, 0, 96, 96);
-		ctx.fillStyle = '#0a0909'; ctx.beginPath(); ctx.arc(48, 48, 44, 0, 7); ctx.fill();
-		ctx.strokeStyle = 'rgba(255,255,255,.1)'; ctx.lineWidth = 1; ctx.stroke();
-		ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.7)'; ctx.shadowBlur = (ap ? 2 : 6) * S.R; ctx.shadowOffsetY = (ap ? 1 : 3) * S.R;
-		ctx.fillStyle = ap ? '#a51c0c' : '#c8250f'; ctx.beginPath(); ctx.arc(48, 48 + (ap ? 1.5 : 0), 34, 0, 7); ctx.fill(); ctx.restore();
-		const g = ctx.createRadialGradient(40, 36 + (ap ? 1.5 : 0), 3, 48, 48, 34); g.addColorStop(0, 'rgba(255,190,170,.45)'); g.addColorStop(1, 'rgba(255,255,255,0)');
-		ctx.fillStyle = g; ctx.beginPath(); ctx.arc(48, 48 + (ap ? 1.5 : 0), 34, 0, 7); ctx.fill();
+		const dy = ap ? 1.5 : 0;
+		ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.8)'; ctx.shadowBlur = 6 * S.R; ctx.shadowOffsetY = 2 * S.R;
+		const aro = ctx.createLinearGradient(10, 6, 86, 90);
+		[['#ffffff', 0], ['#a8a8a6', 0.25], ['#ededeb', 0.5], ['#6f6f6d', 0.78], ['#cfcfcc', 1]].forEach(([c, k]) => aro.addColorStop(k, c));
+		ctx.fillStyle = aro; ctx.beginPath(); ctx.arc(48, 48, 44, 0, 7); ctx.fill(); ctx.restore();
+		ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.arc(48, 48, 43.5, Math.PI * 1.05, Math.PI * 1.7); ctx.stroke();
+		ctx.fillStyle = '#060505'; ctx.beginPath(); ctx.arc(48, 48, 38, 0, 7); ctx.fill();
+		ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.8)'; ctx.shadowBlur = (ap ? 1.5 : 5) * S.R; ctx.shadowOffsetY = (ap ? 0.5 : 2.5) * S.R;
+		const domo = ctx.createRadialGradient(42, 38 + dy, 2, 48, 48 + dy, 34);
+		domo.addColorStop(0, ap ? '#e0452c' : '#ff6a4a'); domo.addColorStop(0.55, ap ? '#a51c0c' : '#cf2a12'); domo.addColorStop(1, ap ? '#5e0d05' : '#7c1407');
+		ctx.fillStyle = domo; ctx.beginPath(); ctx.arc(48, 48 + dy, 33, 0, 7); ctx.fill(); ctx.restore();
+		/* el brillo de la luz de arriba y el reflejo de abajo */
+		ctx.fillStyle = degrade(ctx, ['rgba(255,255,255,.65)', 'rgba(255,255,255,0)'], 0, 18 + dy, 0, 40 + dy);
+		ctx.beginPath(); ctx.ellipse(46, 30 + dy, 19, 10, 0, 0, 7); ctx.fill();
+		ctx.strokeStyle = 'rgba(255,170,150,.35)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(48, 48 + dy, 30, Math.PI * 0.2, Math.PI * 0.8); ctx.stroke();
 	}
 	pintarRojo(false);
 	const etiqueta = div(p, cb.x - 40, cb.y + 44, 80, 12, `color:rgba(255,230,190,.55);font:bold 7px ${LETRA};text-align:center;letter-spacing:1px`);
@@ -149,7 +186,7 @@ const cartuchos = (() => {
 			if (d.tipo === 'rojo') b |= B.fuego;
 			else {
 				const vx = d.x - cj.x, vy = d.y - cj.y, r = Math.hypot(vx, vy);
-				if (r > 9 * K) {
+				if (r > 16 * K) {   /* 1.48: zona muerta más grande: un dedo apoyado no mueve nada */
 					const a = Math.atan2(vy, vx), sec = Math.round(a / (Math.PI / 4));
 					if (sec === 0 || sec === 1 || sec === -1) b |= B.der;
 					if (Math.abs(sec) === 3 || Math.abs(sec) === 4) b |= B.izq;
@@ -225,9 +262,9 @@ const cartuchos = (() => {
 		if (!n) return;
 		pintar();
 		sonido();
-		const j = at.atJuego();
+		const j = at.atJuego() >= 0 ? at.atJuego() : at.atElegido();   /* 1.48: en el menú, el marcado */
 		if (j !== antesJuego) { antesJuego = j; pintarCartucho(j); }
-		if (t - guardadoT > 2000) { guardadoT = t; guardado.poner('recordsCartuchos', [0, 1, 2, 3].map(k => at.atRecord(k))); }
+		if (t - guardadoT > 2000) { guardadoT = t; guardado.poner('recordsCartuchos', Array.from({ length: cuantos() }, (_, k) => at.atRecord(k))); }
 	}
 	function pintar() {
 		const src = new Uint8Array(mem.buffer, at.atPixeles(), 160 * 120), pal = new Uint8Array(mem.buffer, at.atPaleta(), 18 * 3), d = img.data;
@@ -247,7 +284,7 @@ const cartuchos = (() => {
 			fetch('wasm/cartucho.wasm').then(r => r.arrayBuffer()).then(b => WebAssembly.instantiate(b)).then(({ instance }) => {
 				at = instance.exports; mem = at.memory;
 				at.atIniciar((Math.random() * 4294967295) >>> 0 || 1);
-				guardado.leer('recordsCartuchos', [0, 0, 0, 0]).forEach((v, k) => at.atPonerRecord(k, v | 0));
+				guardado.leer('recordsCartuchos', []).forEach((v, k) => at.atPonerRecord(k, v | 0));
 				at.atPaso(0);
 				ponerActivo(pag.actual === 4 && !document.hidden);
 				pintar();   /* que se vea el menú aunque todavía no esté en la página */

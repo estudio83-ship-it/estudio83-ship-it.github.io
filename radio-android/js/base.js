@@ -199,14 +199,9 @@ function boton(el, alSoltar, opciones = {}) {
 
 /* ---------- modo noche (páginas 1 y 3): según la hora, o el que se pidió con las esquinas ---------- */
 const noche = { n: 0, alCambiar: [] };
-function nocheSegunHora() {
-	const d = new Date(), h = d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600;
-	let x;
-	if (h >= 20 || h < 7) return 1;
-	if (h >= 19) x = h - 19;
-	else if (h < 8) x = 1 - (h - 7);
-	else return 0;
-	return x * x * (3 - 2 * x);
+function nocheSegunHora() {   /* 1.48: noche de 20 a 7 h y día de 7 a 20 h (el cambio se funde en unos segundos) */
+	const h = new Date().getHours();
+	return h >= 20 || h < 7 ? 1 : 0;
 }
 function proxima(hora) {
 	const a = new Date(), f = new Date(a);
@@ -232,6 +227,6 @@ function ponerNoche(dura) {
 function pedirModo(m) {
 	const h = nocheSegunHora();
 	if ((m === 1 && h >= 1) || (m === 0 && h <= 0)) guardado.poner('modoManual', -1);
-	else { guardado.poner('modoManual', m); guardado.poner('modoHasta', proxima(m ? 20 : 8)); }
+	else { guardado.poner('modoManual', m); guardado.poner('modoHasta', proxima(m ? 20 : 7)); }
 	ponerNoche(3);
 }

@@ -24,7 +24,7 @@ const relojes = (() => {
 		const v = div(p, c.x - LADO / 2, c.y - LADO / 2, LADO, LADO, 'transition:opacity .45s ease-in-out,transform .45s ease-in-out');
 		if (diseno === 3) {   /* 1.44: esfera negra, números grandes, agujas blancas y segundero naranja (dibujado en vivo) */
 			const l = lienzo(LADO, LADO, v);
-			boton(v, siguiente);
+			tocarTemporizador(v);
 			return { v, lienzo: l };
 		}
 		const pf = 'reloj' + diseno + '_', m = LADO / 2;
@@ -47,7 +47,7 @@ const relojes = (() => {
 	let ultSeg = -1, vueltasSeg = 0;
 	function ponerHora() {
 		if (!actual) return;
-		if (actual.lienzo) { const ctx = actual.lienzo.ctx; ctx.clearRect(0, 0, LADO, LADO); relojNegro(ctx, LADO / 2, LADO / 2, LADO / 2 - 6, new Date()); return; }
+		if (actual.lienzo) { const ctx = actual.lienzo.ctx; ctx.clearRect(0, 0, LADO, LADO); relojNegro(ctx, LADO / 2, LADO / 2, LADO / 2 - 6, new Date(), temporizador.estado()); return; }
 		const d = new Date(), ms = d.getMilliseconds(), s = d.getSeconds(), m = d.getMinutes() + s / 60, h = (d.getHours() % 12) + m / 60;
 		girar(actual.hora, h / 12 * 2 * Math.PI); girar(actual.min, m / 60 * 2 * Math.PI);
 		if (diseno === 2) girar(actual.seg, (s + ms / 1000) / 60 * 2 * Math.PI);
@@ -57,8 +57,8 @@ const relojes = (() => {
 			girar(actual.seg, (vueltasSeg * 60 + s) / 60 * 2 * Math.PI, true);
 		}
 	}
-	function siguiente() {
-		diseno = (diseno + 1) % DISENOS;
+	function siguiente(a) {
+		diseno = typeof a === 'number' ? a : (diseno + 1) % DISENOS;
 		pintarOscuro(0.45);
 		guardado.poner('disenoReloj', diseno);
 		const viejo = actual.v;
@@ -67,10 +67,101 @@ const relojes = (() => {
 		requestAnimationFrame(() => requestAnimationFrame(() => { actual.v.style.opacity = 1; actual.v.style.transform = 'none'; viejo.style.opacity = 0; }));
 		setTimeout(() => viejo.remove(), 500);
 		ponerHora(); arrancar();
-		for (const el of [luz, botonPlay, puntosD]) p.appendChild(el);
+		for (const el of [luz, botonPlay, puntosD, compl]) p.appendChild(el);
+		pintarCompl();
 		pintarPuntosDiseno();
 		puntosD.style.transition = 'none'; puntosD.style.opacity = 1;
 		setTimeout(() => { puntosD.style.transition = 'opacity .8s'; puntosD.style.opacity = 0; }, 1400);
+	}
+	/* 1.48: con el reloj negro, abajo a la izquierda la temperatura de ahora y a la derecha el día (tres letras y el
+	   número en rojo) */
+	const compl = lienzo(320, 30, p, 0, Math.round(c.y + 130 + 22) - 15);
+	compl.style.pointerEvents = 'none'; compl.style.transition = 'opacity .45s';
+	const DIAS3 = ['DOM', 'LUN', 'MAR', 'MIE', 'JUE', 'VIE', 'SAB'];
+	function pintarCompl() {
+		const ctx = compl.ctx, d = new Date(), k = window.climaActual ? window.climaActual() : null;
+		ctx.clearRect(0, 0, 320, 30);
+		ctx.textBaseline = 'middle'; ctx.font = `500 19px ${LETRA}`;
+		ctx.textAlign = 'left'; ctx.fillStyle = '#fff';
+		ctx.fillText(k ? k.temp + '\u00b0' : '--\u00b0', 26, 15);
+		ctx.textAlign = 'right'; ctx.fillStyle = '#ff453a'; ctx.fillText(String(d.getDate()), 294, 15);
+		const w = ctx.measureText(String(d.getDate())).width;
+		ctx.fillStyle = '#fff'; ctx.fillText(DIAS3[d.getDay()] + ' ', 294 - w, 15);
+		compl.style.opacity = diseno === 3 ? 1 : 0;
+	}
+	setInterval(() => { if (pag.actual === 2) pintarCompl(); }, 20000);
+	/* ---------- 1.48: el temporizador de cocina (como los de Braun): mantener apretado el reloj y girar el dedo
+	   alrededor de la esfera, como una perilla, hasta 30 minutos; al soltar empieza a contar. Al terminar suena un
+	   pitido suave en grupos, que va subiendo; tocar el reloj lo calla. ---------- */
+	const temporizador = (() => {
+		let fin = guardado.leer('temporizadorFin', 0), cargando = false, cargaMin = 0, suena = 0, ac = null, sonido = null;
+		const restante = () => fin ? Math.max(0, (fin - Date.now()) / 60000) : 0;
+		function audio() { const C = window.AudioContext || window.webkitAudioContext; if (!ac && C) ac = new C(); if (ac && ac.state === 'suspended') ac.resume().catch(() => {}); return ac; }
+		function clic() {   /* el clic de la perilla en cada minuto */
+			const a = audio(); if (!a) return;
+			const o = a.createOscillator(), g = a.createGain(); o.type = 'square'; o.frequency.value = 1800;
+			g.gain.setValueAtTime(0.05, a.currentTime); g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + 0.02);
+			o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + 0.03);
+		}
+		function sonar() {   /* grupos de cuatro pitidos suaves (2,4 kHz), cada vez un poco más fuertes, durante un minuto */
+			const a = audio(); if (!a) return;
+			suena = Date.now();
+			const g = a.createGain(); g.gain.value = 0; g.connect(a.destination);
+			const o = a.createOscillator(); o.type = 'sine'; o.frequency.value = 2400; o.connect(g); o.start();
+			const t0 = a.currentTime;
+			for (let k = 0; k < 40; k++) {
+				const vol = Math.min(0.32, 0.06 + k * 0.012);
+				for (let b = 0; b < 4; b++) { const t = t0 + k * 1.5 + b * 0.16; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.01); g.gain.setValueAtTime(vol, t + 0.08); g.gain.linearRampToValueAtTime(0, t + 0.09); }
+			}
+			o.stop(t0 + 60);
+			sonido = { o, g };
+			if (document.hidden && 'Notification' in window && Notification.permission === 'granted') try { new Notification('Radio B&O', { body: 'Terminó el temporizador', icon: 'icon-192.png' }); } catch (e) {}
+		}
+		function callar() { if (sonido) { try { sonido.g.gain.cancelScheduledValues(0); sonido.g.gain.value = 0; sonido.o.stop(); } catch (e) {} sonido = null; } suena = 0; }
+		setInterval(() => {
+			if (fin && Date.now() >= fin) { fin = 0; guardado.poner('temporizadorFin', 0); sonar(); }
+			if (suena && Date.now() - suena > 60000) callar();
+		}, 250);
+		return {
+			estado: () => ({ min: cargando ? cargaMin : restante(), cargando, suena: !!suena }),
+			empezarCarga() { callar(); cargando = true; cargaMin = Math.round(restante()); if (navigator.vibrate) navigator.vibrate(20); if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {}); },
+			cargar(ang) {   /* el ángulo del dedo desde las 12, en vueltas (0 a 1) */
+				let m = Math.round(ang * 30);
+				if (cargaMin >= 25 && m <= 5) m = 30; else if (cargaMin <= 5 && m >= 25) m = 0;   /* no salta de 30 a 0 al pasar por las 12 */
+				m = Math.max(0, Math.min(30, m));
+				if (m !== cargaMin) { cargaMin = m; clic(); }
+			},
+			soltar() { cargando = false; fin = cargaMin > 0 ? Date.now() + cargaMin * 60000 : 0; guardado.poner('temporizadorFin', fin); },
+			activo: () => !!fin || !!suena || cargando,
+			callar,
+			suena: () => !!suena,
+		};
+	})();
+	/* los toques sobre el reloj negro: tocar = otro diseño (o callar el pitido); mantener = cargar el temporizador */
+	function tocarTemporizador(v) {
+		let id = null, largo = 0, cargando = false, x0 = 0, y0 = 0;
+		const angulo = e => { const q = enEscenario(e), a = Math.atan2(q.x - c.x, -(q.y - c.y)); return (a < 0 ? a + 2 * Math.PI : a) / (2 * Math.PI); };
+		v.addEventListener('pointerdown', e => {
+			if (id !== null) return;
+			id = e.pointerId; cargando = false; const q = enEscenario(e); x0 = q.x; y0 = q.y;
+			try { v.setPointerCapture(e.pointerId); } catch (_) {}
+			largo = setTimeout(() => { cargando = true; temporizador.empezarCarga(); }, 600);
+		});
+		v.addEventListener('pointermove', e => {
+			if (e.pointerId !== id) return;
+			const q = enEscenario(e);
+			if (!cargando && Math.hypot(q.x - x0, q.y - y0) > 12) clearTimeout(largo);
+			if (cargando) temporizador.cargar(angulo(e));
+		});
+		const fin = e => {
+			if (e.pointerId !== id) return;
+			id = null; clearTimeout(largo);
+			if (cargando) { cargando = false; temporizador.soltar(); return; }
+			if (e.type === 'pointercancel' || fuePagina()) return;
+			if (temporizador.suena()) { temporizador.callar(); return; }
+			if (!temporizador.activo()) siguiente();
+		};
+		v.addEventListener('pointerup', fin); v.addEventListener('pointercancel', fin);
 	}
 	/* el LED arriba (como en la página 1) y el botón play / pausa abajo */
 	const luz = div(p, c.x - 4, c.y - 130 - 22 - 4, 8, 8, 'border-radius:4px;transition:background .4s,box-shadow .4s');
@@ -113,8 +204,12 @@ const relojes = (() => {
 		else tic = setTimeout(() => andar(v), 1000 - new Date().getMilliseconds() + 5);
 	}
 	const arrancar = () => { clearTimeout(tic); andar(++vuelta); };
-	pag.alCambiar.push(pg => { if (pg === 2) arrancar(); });
+	pag.alCambiar.push(pg => { if (pg === 2) { arrancar(); pintarCompl(); } });
 	return {
-		empezar() { pintarOscuro(0); actual = armar(); for (const el of [luz, botonPlay, puntosD]) p.appendChild(el); ponerHora(); pintarLuz(); pintarIcono(); pintarPuntosDiseno(); arrancar(); },
+		empezar() { pintarOscuro(0); actual = armar(); for (const el of [luz, botonPlay, puntosD, compl]) p.appendChild(el); ponerHora(); pintarLuz(); pintarIcono(); pintarPuntosDiseno(); arrancar(); pintarCompl(); setTimeout(pintarCompl, 4000); },
+		/* 1.48: al volver de acostado queda siempre el reloj negro */
+		ponerNegro() { if (diseno !== 3) siguiente(3); },
+		/* dónde está el reloj (en la pantalla, en pixeles) y qué radio tiene: para la transición desde acostado */
+		lugarReloj() { const r = app.getBoundingClientRect(); return { x: r.left + c.x * S.esc, y: r.top + c.y * S.esc, r: (LADO / 2 - 6) * S.esc }; },
 	};
 })();
