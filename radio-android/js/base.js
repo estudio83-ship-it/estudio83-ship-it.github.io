@@ -86,7 +86,7 @@ function granulado(ctx, x, y, w, h, semilla, fuerza = 0.11) {
 }
 
 /* ---------- páginas ---------- */
-const PAGINAS = 4;
+const PAGINAS = 5;   /* 1.47: la quinta es la consola de cartuchos */
 const pag = { actual: Math.min(PAGINAS - 1, Math.max(0, guardado.leer('pagina', 0))), elementos: [], alCambiar: [] };
 carril.style.width = PAGINAS * 320 + 'px';
 for (let i = 0; i < PAGINAS; i++) {
@@ -100,7 +100,7 @@ const arribaDisco = () => Math.max(0, Math.round((S.H - 286) / 2 - 10));   /* do
 const puntos = document.getElementById('puntos');
 let escondePuntos = 0;
 function pintarPuntos() {
-	const oscuro = ((pag.actual === 0 || pag.actual === 2) && noche.n >= 0.5) || (pag.actual === 2 && guardado.leer('disenoReloj', 0) === 3);
+	const oscuro = pag.actual === 4 || ((pag.actual === 0 || pag.actual === 2) && noche.n >= 0.5) || (pag.actual === 2 && guardado.leer('disenoReloj', 0) === 3);
 	puntos.classList.toggle('oscuro', oscuro);
 	[...puntos.children].forEach((p, i) => p.classList.toggle('esta', i === pag.actual));
 }
@@ -132,7 +132,7 @@ app.addEventListener('pointerdown', e => {
 	if (gesto.id !== null) return;
 	const p = enEscenario(e);
 	const yHoja = arribaDisco() + 26 + 260 + 6;
-	const libre = pag.actual === 3 ? true : p.y >= yHoja;
+	const libre = pag.actual >= 3 ? true : p.y >= yHoja;
 	if (!libre || pag.reserva.some(f => f(pag.actual, p.x, p.y))) return;
 	gesto.id = e.pointerId; gesto.x0 = p.x; gesto.y0 = p.y; gesto.activo = true; gesto.paginando = false;
 }, true);

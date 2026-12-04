@@ -421,19 +421,24 @@ const tocadiscos = (() => {
 		const ahora = Date.now();
 		if (clima && ahora - climaPedido < 20 * 60000) return;
 		climaPedido = ahora;
-		fetch('https://api.open-meteo.com/v1/forecast?latitude=-34.61&longitude=-58.38&current=temperature_2m,weather_code&hourly=precipitation_probability&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=America%2FArgentina%2FBuenos_Aires&forecast_days=6')
+		fetch('https://api.open-meteo.com/v1/forecast?latitude=-34.61&longitude=-58.38&current=temperature_2m,weather_code&hourly=precipitation_probability,temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=America%2FArgentina%2FBuenos_Aires&forecast_days=6')
 			.then(r => r.json()).then(j => {
 				const cur = j.current, d = j.daily, h = j.hourly;
 				if (!cur || !d) throw 0;
 				const k = { hay: 1, temp: Math.round(cur.temperature_2m), max: Math.round(d.temperature_2m_max[0]), min: Math.round(d.temperature_2m_min[0]),
 					codigo: cur.weather_code | 0, cielo: limpio(cielo(cur.weather_code | 0)).toUpperCase(), lluvia: [], hora0: 0, dias: [] };
 				const ya = (cur.time || '').slice(0, 13);
-				if (h && ya) { const i = h.time.findIndex(t => t.startsWith(ya)); if (i >= 0) { k.lluvia = h.precipitation_probability.slice(i, i + 24).map(v => v | 0); k.hora0 = parseInt(ya.slice(11), 10); } }
+				if (h && ya) { const i = h.time.findIndex(t => t.startsWith(ya)); if (i >= 0) {
+					k.lluvia = h.precipitation_probability.slice(i, i + 24).map(v => v | 0); k.hora0 = parseInt(ya.slice(11), 10);
+					/* 1.47: las próximas horas, para el clima del reloj acostado */
+					k.horas = [1, 2, 3, 4, 5].map(d => ({ h: (k.hora0 + d) % 24, t: Math.round((h.temperature_2m || [])[i + d]), c: (h.weather_code || [])[i + d] | 0 })).filter(x => !isNaN(x.t));
+				} }
 				for (let i = 1; i < d.time.length && k.dias.length < 4; i++) {
 					const f = new Date(d.time[i] + 'T12:00:00');
 					k.dias.push({ dia: DIAS[f.getDay()], codigo: d.weather_code[i] | 0, max: Math.round(d.temperature_2m_max[i]), min: Math.round(d.temperature_2m_min[i]), lluvia: (d.precipitation_probability_max || [])[i] | 0 });
 				}
 				clima = k; pintarDisplay(); pintarMenu();
+				window.climaActual = () => Object.assign({ cieloLargo: cielo(k.codigo) }, k);
 			}).catch(() => { climaPedido = 0; });
 	}
 	/* 1.44: el despertador prende la radio que esté puesta en ese momento */

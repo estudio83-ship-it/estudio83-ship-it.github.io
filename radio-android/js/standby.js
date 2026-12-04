@@ -82,25 +82,164 @@ function calendarioNegro(ctx, x, y, w, h, d) {
 	ctx.restore();
 }
 
-/* la vista horizontal: tapa todo mientras el teléfono está acostado en la página 3 */
+/* 1.47: el clima, con el mismo estilo que el mes: la ciudad arriba, el ícono y la temperatura grande, el cielo, la
+   máxima y la mínima, y abajo las próximas horas */
+function iconoClima(ctx, codigo, x, y, r, hora, mono) {
+	const noche = hora !== undefined && (hora >= 20 || hora < 7);
+	const tipo = codigo <= 1 ? 0 : codigo === 2 ? 1 : codigo === 3 ? 2 : codigo <= 48 ? 3 : codigo <= 67 || (codigo >= 80 && codigo <= 82) ? 4 : codigo <= 86 ? 5 : 6;
+	const nube = (cx, cy, k, col) => {
+		ctx.fillStyle = col; ctx.beginPath();
+		ctx.arc(cx - k * 0.45, cy + k * 0.1, k * 0.42, 0, 7); ctx.arc(cx + k * 0.05, cy - k * 0.2, k * 0.55, 0, 7); ctx.arc(cx + k * 0.55, cy + k * 0.12, k * 0.38, 0, 7);
+		ctx.rect(cx - k * 0.45, cy + k * 0.1, k, k * 0.4); ctx.fill();
+	};
+	const sol = (cx, cy, k) => {
+		ctx.fillStyle = ctx.strokeStyle = mono ? '#fff' : '#ffd60a'; ctx.lineWidth = k * 0.13; ctx.lineCap = 'round';
+		ctx.beginPath(); ctx.arc(cx, cy, k * 0.45, 0, 7); ctx.fill();
+		for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * k * 0.68, cy + Math.sin(a) * k * 0.68); ctx.lineTo(cx + Math.cos(a) * k * 0.88, cy + Math.sin(a) * k * 0.88); ctx.stroke(); }
+	};
+	const luna = (cx, cy, k) => {   /* de noche: una luna en cuarto */
+		ctx.save();
+		ctx.beginPath(); ctx.arc(cx, cy, k * 0.6, 0, 7); ctx.clip();
+		ctx.fillStyle = '#f2f2f7'; ctx.beginPath(); ctx.rect(cx - k, cy - k, 2 * k, 2 * k); ctx.arc(cx + k * 0.32, cy - k * 0.22, k * 0.5, 0, 7); ctx.fill('evenodd');
+		ctx.restore();
+	};
+	ctx.save();
+	if (tipo === 0) (noche ? luna : sol)(x, y, r);
+	else if (tipo === 1 && noche) { luna(x - r * 0.25, y - r * 0.25, r * 0.8); nube(x + r * 0.1, y + r * 0.2, r * 0.7, '#fff'); }
+	else if (tipo === 1) { sol(x - r * 0.25, y - r * 0.25, r * 0.8); nube(x + r * 0.1, y + r * 0.2, r * 0.7, '#fff'); }
+	else if (tipo === 2) nube(x, y, r * 0.85, mono ? '#fff' : '#d1d1d6');
+	else if (tipo === 3) { ctx.strokeStyle = mono ? '#fff' : '#d1d1d6'; ctx.lineWidth = r * 0.14; ctx.lineCap = 'round'; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(x - r * 0.75, y - r * 0.4 + i * r * 0.4); ctx.lineTo(x + r * 0.75, y - r * 0.4 + i * r * 0.4); ctx.stroke(); } }
+	else {
+		nube(x, y - r * 0.2, r * 0.8, mono ? '#fff' : '#d1d1d6');
+		ctx.strokeStyle = tipo === 5 || mono ? '#fff' : '#64d2ff'; ctx.lineWidth = r * 0.12; ctx.lineCap = 'round';
+		if (tipo === 6) { ctx.fillStyle = mono ? '#fff' : '#ffd60a'; ctx.beginPath(); ctx.moveTo(x, y + r * 0.25); ctx.lineTo(x - r * 0.25, y + r * 0.65); ctx.lineTo(x, y + r * 0.6); ctx.lineTo(x - r * 0.1, y + r * 0.95); ctx.lineTo(x + r * 0.25, y + r * 0.5); ctx.lineTo(x, y + r * 0.55); ctx.closePath(); ctx.fill(); }
+		else for (let i = -1; i <= 1; i++) { ctx.beginPath(); ctx.moveTo(x + i * r * 0.4, y + r * 0.42); ctx.lineTo(x + i * r * 0.4 - r * 0.12, y + r * 0.75); ctx.stroke(); }
+	}
+	ctx.restore();
+}
+function climaNegro(ctx, x, y, w, h, k) {
+	const fila = h / 8, gris = '#8e8e93';
+	ctx.save();
+	ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+	ctx.fillStyle = '#fff'; ctx.font = `600 ${Math.round(fila * 0.62)}px ${LETRA}`;
+	ctx.fillText('BUENOS AIRES', x, y + fila * 0.5);
+	if (!k) {
+		ctx.fillStyle = gris; ctx.font = `500 ${Math.round(fila * 0.5)}px ${LETRA}`;
+		ctx.fillText('Buscando el clima...', x, y + fila * 2);
+		ctx.restore(); return;
+	}
+	iconoClima(ctx, k.codigo, x + fila * 0.95, y + fila * 2.35, fila * 0.9, new Date().getHours());
+	ctx.fillStyle = '#fff'; ctx.font = `300 ${Math.round(fila * 1.75)}px ${LETRA}`;
+	ctx.fillText(k.temp + '\u00b0', x + fila * 2.2, y + fila * 2.45);
+	const may = s => s ? s[0].toUpperCase() + s.slice(1) : '';
+	ctx.font = `600 ${Math.round(fila * 0.5)}px ${LETRA}`;
+	ctx.fillText(may(k.cieloLargo || ''), x, y + fila * 4.1);
+	ctx.fillStyle = gris; ctx.font = `500 ${Math.round(fila * 0.5)}px ${LETRA}`;
+	ctx.fillText('Máx ' + k.max + '\u00b0  Mín ' + k.min + '\u00b0', x, y + fila * 4.9);
+	const hs = (k.horas || []).slice(0, 4), col = w / 4;
+	ctx.textAlign = 'center';
+	hs.forEach((o, i) => {
+		const cx = x + col * (i + 0.5);
+		ctx.fillStyle = gris; ctx.font = `600 ${Math.round(fila * 0.42)}px ${LETRA}`;
+		ctx.fillText(String(o.h).padStart(2, '0'), cx, y + fila * 6);
+		iconoClima(ctx, o.c, cx, y + fila * 6.75, fila * 0.32, o.h);
+		ctx.fillStyle = '#fff'; ctx.font = `500 ${Math.round(fila * 0.46)}px ${LETRA}`;
+		ctx.fillText(o.t + '\u00b0', cx + fila * 0.05, y + fila * 7.6);
+	});
+	ctx.restore();
+}
+
+/* ---------- 1.47: las tarjetas (como los widgets de escritorio): bordes redondeados, filo gris, fondo negro ---------- */
+function tarjeta(ctx, x, y, w, h, fondo) {
+	const r = Math.min(22, Math.min(w, h) * 0.16);
+	ctx.beginPath();
+	if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h);
+	ctx.fillStyle = fondo || '#000'; ctx.fill();
+	ctx.strokeStyle = '#2c2c2e'; ctx.lineWidth = 2; ctx.stroke();
+}
+const esNoche = () => { const h = new Date().getHours(); return h >= 20 || h < 7; };
+/* el clima en tarjeta, como el de la foto: a la izquierda el ícono grande y la temperatura de ahora; al lado las
+   próximas horas (la hora, el ícono y la temperatura). Todo en blanco sobre negro */
+function climaTarjeta(ctx, x, y, w, h, k, horas) {
+	tarjeta(ctx, x, y, w, h, '#000');
+	ctx.save();
+	ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+	if (!k) { ctx.fillStyle = '#8e8e93'; ctx.font = `500 ${Math.round(Math.min(h * 0.09, w * 0.055))}px ${LETRA}`; ctx.fillText('Buscando el clima...', x + w / 2, y + h / 2); ctx.restore(); return; }
+	const hs = (k.horas || []).slice(0, horas), n = hs.length;
+	if (h > w * 0.6) {   /* alta (media pantalla): lo de ahora arriba y grande; las horas en una fila abajo */
+		const U = Math.min(w / 6, h / 7.5), cx0 = x + w / 2;
+		iconoClima(ctx, k.codigo, cx0 - U * 1.25, y + h * 0.27, U * 1.05, new Date().getHours(), true);
+		ctx.fillStyle = '#fff'; ctx.font = `300 ${Math.round(U * 1.6)}px ${LETRA}`; ctx.textAlign = 'left';
+		ctx.fillText(k.temp + '\u00b0', cx0 - U * 0.1, y + h * 0.28);
+		ctx.textAlign = 'center'; ctx.fillStyle = '#8e8e93'; ctx.font = `500 ${Math.round(U * 0.42)}px ${LETRA}`;
+		const may = t => t ? t[0].toUpperCase() + t.slice(1) : '';
+		ctx.fillText(may(k.cieloLargo || '') + '   M\u00e1x ' + k.max + '\u00b0  M\u00edn ' + k.min + '\u00b0', cx0, y + h * 0.48);
+		const col = (w - U * 0.6) / Math.max(1, n);
+		hs.forEach((o, i) => {
+			const cx = x + U * 0.3 + col * (i + 0.5);
+			ctx.fillStyle = '#8e8e93'; ctx.font = `500 ${Math.round(U * 0.38)}px ${LETRA}`;
+			ctx.fillText(String(o.h).padStart(2, '0') + ' h', cx, y + h * 0.64);
+			iconoClima(ctx, o.c, cx, y + h * 0.75, U * 0.4, o.h, true);
+			ctx.fillStyle = '#e5e5ea'; ctx.font = `500 ${Math.round(U * 0.45)}px ${LETRA}`;
+			ctx.fillText(o.t + '\u00b0', cx + U * 0.04, y + h * 0.87);
+		});
+		ctx.restore(); return;
+	}
+	const u = Math.min(h / 4.4, w / (1.6 + n * 1.05)), anchoAhora = u * 1.75, ancho = (w - u * 0.6 - anchoAhora) / Math.max(1, n);
+	const cxA = x + u * 0.3 + anchoAhora / 2, cy = y + h / 2;
+	iconoClima(ctx, k.codigo, cxA, cy - u * 0.55, u * 0.78, new Date().getHours(), true);
+	ctx.fillStyle = '#fff'; ctx.font = `500 ${Math.round(u * 0.72)}px ${LETRA}`;
+	ctx.fillText(k.temp + '\u00b0', cxA + u * 0.08, cy + u * 1.05);
+	hs.forEach((o, i) => {
+		const cx = x + u * 0.3 + anchoAhora + ancho * (i + 0.5);
+		ctx.fillStyle = '#8e8e93'; ctx.font = `500 ${Math.round(u * 0.42)}px ${LETRA}`;
+		ctx.fillText(String(o.h).padStart(2, '0') + ' h', cx, cy - u * 1.15);
+		iconoClima(ctx, o.c, cx, cy - u * 0.15, u * 0.44, o.h, true);
+		ctx.fillStyle = '#e5e5ea'; ctx.font = `500 ${Math.round(u * 0.48)}px ${LETRA}`;
+		ctx.fillText(o.t + '\u00b0', cx + u * 0.05, cy + u * 0.85);
+	});
+	ctx.restore();
+}
+
+/* la vista horizontal: tapa todo mientras el teléfono está acostado en la página 3. Tres tarjetas (el clima, el reloj
+   y el mes): la elegida ocupa media pantalla y las otras dos se apilan en la otra mitad. Tocar una la elige */
 const horizontal = (() => {
 	const el = document.createElement('canvas');
 	el.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;background:#000;z-index:100;display:none;touch-action:none';
 	document.body.appendChild(el);
 	const ctx = el.getContext('2d');
-	let activa = false, w = 0, h = 0;
+	let activa = false, w = 0, h = 0, elegida = guardado.leer('tarjetaElegida', 1), cajas = null;
+	function destinos(W, H) {
+		const m = Math.max(8, Math.min(W, H) * 0.035), g = m * 0.8, mitad = (W - 2 * m - g) / 2, hT = H - 2 * m;
+		const otras = [0, 1, 2].filter(i => i !== elegida), hA = Math.round((hT - g) * (otras[0] === 0 ? 0.42 : 0.5));
+		const d = [];
+		d[elegida] = [m, m, mitad, hT];
+		d[otras[0]] = [m + mitad + g, m, mitad, hA];
+		d[otras[1]] = [m + mitad + g, m + hA + g, mitad, hT - hA - g];
+		return d;
+	}
 	function cuadro() {
 		if (!activa) return;
 		requestAnimationFrame(cuadro);
 		const r = devicePixelRatio || 1, W = innerWidth, H = innerHeight;
-		if (W !== w || H !== h) { w = W; h = H; el.width = Math.round(W * r); el.height = Math.round(H * r); }
+		if (W !== w || H !== h) { w = W; h = H; el.width = Math.round(W * r); el.height = Math.round(H * r); cajas = null; }
 		ctx.setTransform(r, 0, 0, r, 0, 0);
 		ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
-		const d = new Date(), R = Math.min(H * 0.44, W * 0.23);
-		relojNegro(ctx, W * 0.27, H / 2, R, d);
-		const cw = Math.min(W * 0.4, H * 1.0), ch = Math.min(H * 0.84, cw * 1.05);
-		calendarioNegro(ctx, W * 0.53, (H - ch) / 2, cw, ch, d);
+		const d = new Date(), clima = window.climaActual ? window.climaActual() : null, meta = destinos(W, H);
+		if (!cajas) cajas = meta.map(c => c.slice());
+		/* cada tarjeta va hacia su lugar nuevo, suave */
+		cajas.forEach((c, i) => { for (let k = 0; k < 4; k++) { c[k] += (meta[i][k] - c[k]) * 0.2; if (Math.abs(c[k] - meta[i][k]) < 0.3) c[k] = meta[i][k]; } });
+		cajas.forEach(([x, y, ww, hh], i) => {
+			if (i === 0) climaTarjeta(ctx, x, y, ww, hh, clima, 4);
+			else if (i === 1) { tarjeta(ctx, x, y, ww, hh); relojNegro(ctx, x + ww / 2, y + hh / 2, Math.min(ww, hh) / 2 - Math.min(ww, hh) * 0.07, d); }
+			else { tarjeta(ctx, x, y, ww, hh); const pw = Math.min(ww * 0.86, hh * 1.1), ph = Math.min(hh * 0.8, pw * 1.05); calendarioNegro(ctx, x + (ww - pw) / 2, y + (hh - ph) / 2, pw, ph, d); }
+		});
 	}
+	el.addEventListener('pointerup', e => {
+		if (!cajas) return;
+		const i = cajas.findIndex(c => e.clientX >= c[0] && e.clientX <= c[0] + c[2] && e.clientY >= c[1] && e.clientY <= c[1] + c[3]);
+		if (i >= 0 && i !== elegida) { elegida = i; guardado.poner('tarjetaElegida', i); }
+	});
 	function revisar() {
 		const si = innerWidth > innerHeight && pag.actual === 2;
 		if (si === activa) return;

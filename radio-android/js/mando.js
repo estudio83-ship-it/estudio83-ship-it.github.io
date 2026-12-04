@@ -25,6 +25,7 @@ const mando = (() => {
 	function apreto(n) {
 		if (n & M.PS) { irAPagina(pag.actual === 3 ? 0 : 3); return; }
 		if (pag.actual === 3) { consola.mandoApreto(n & 0xFF); return; }
+		if (pag.actual === 4) return;   /* 1.47: en los cartuchos el control juega (lo lee la página en cada cuadro) */
 		if (n & B.inicio) playPausa();
 		if (n & M.R1) paso(1);
 		if (n & M.L1) paso(-1);

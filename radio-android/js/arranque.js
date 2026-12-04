@@ -4,6 +4,7 @@ pagina1.empezar();
 tocadiscos.empezar();
 relojes.empezar();
 consola.empezar();
+cartuchos.empezar();
 ponerNoche(0);
 moverCarril(-pag.actual * 320, false);
 pag.alCambiar.forEach(f => f(pag.actual));
