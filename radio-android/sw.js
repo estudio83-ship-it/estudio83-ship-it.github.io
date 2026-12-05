@@ -1,5 +1,5 @@
 /* Guarda la app para abrirla sin conexión (las radios y el clima siempre van por internet). */
-const VERSION = 'rbo-web-1.70';
+const VERSION = 'rbo-web-1.71';
 const ARCHIVOS = [
   './', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-180.png',
   'js/arranque.js',
@@ -7,6 +7,7 @@ const ARCHIVOS = [
   'js/consola.js',
   'js/cartuchos.js',
   'wasm/cartucho.wasm',
+  'wasm/gameboy.wasm',
   'js/juegos.js',
   'js/mando.js',
   'js/pixeles.js',

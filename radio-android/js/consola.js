@@ -187,22 +187,32 @@ const consola = (() => {
 	p.addEventListener('pointerup', soltar); p.addEventListener('pointercancel', soltar);
 
 	/* ---------- menú y programas ---------- */
-	const NOMBRES = ['SALTARIN', 'BLOQUES', 'CAMARA', 'CONTROL'];
+	/* 1.71: nueve programas (los seis primeros son los juegos de GameBoy.c, en WebAssembly); el menú se desliza de a cuatro */
+	const NOMBRES = ['SALTARIN', 'COLORES', 'KARTS', 'CUEVAS', 'FLIPPER', 'GOLF', 'BLOQUES', 'CAMARA', 'CONTROL'];
 	const ICONOS = [
 		['     3333     ', '    300003    ', '   30030303   ', '   30030303   ', '   30000003   ', '   32000023   ', '    322223    ', '     3333     ', '    33  33    ', '              ', '33333333333333', '21212121212121'],
+		['              ', '  3333  3333  ', ' 333333311113 ', ' 333333311113 ', ' 333333311113 ', '  3333  3333  ', '      3333    ', '     322223   ', '     322223   ', '      3333    ', '              ', '              '],
+		['              ', '              ', '    33333     ', '   3111113    ', ' 33333333333  ', '3222222222223 ', '3222222222223 ', ' 33333333333  ', '  33     33   ', '  33     33   ', '              ', '              '],
+		['          33  ', '         323  ', '        323   ', '       323    ', '      323     ', ' 3   323      ', '  3 323       ', '   333        ', '  3 3 3       ', ' 33   3       ', '33            ', '              '],
+		['   33333333   ', '  3        3  ', ' 3   33     3 ', ' 3  3223    3 ', ' 3   33  33 3 ', ' 3      32233 ', ' 3       33 3 ', ' 3          3 ', ' 3 33    33 3 ', ' 3   33 3   3 ', ' 3          3 ', '              '],
+		['      3       ', '      3333    ', '      322223  ', '      3333    ', '      3       ', '      3       ', '      3       ', '   3333333    ', ' 33222322233  ', '3222233322223 ', ' 33222222233  ', '   3333333    '],
 		['              ', '  3333        ', '  3113        ', '  33333333    ', '  31131113    ', '  33333333    ', '              ', '3333333333  33', '3113113113  31', '3333333333  33', '              ', '              '],
 		['              ', '   33         ', ' 333333333333 ', ' 300000000003 ', ' 300033330003 ', ' 300311113003 ', ' 300311113003 ', ' 300033330003 ', ' 300000000003 ', ' 333333333333 ', '              ', '              '],
 		['              ', '  33333333333 ', ' 3000000000003', '30030000003003', '30333000030303', '30030000003003', '30000033000003', '3000033330000 3', ' 3003    3003 ', '  33      33  ', '              ', '              '],
 	];
 	let enMenu = true, elegido = 0, tic = 0, programa = null, activo = false;
-	const PROGRAMAS = [() => new Saltarin(), () => new BloquesGB(), () => new Camara(), () => new PruebaControl()];
+	const PROGRAMAS = [0, 1, 2, 3, 4, 5].map(j => () => new JuegoC(j)).concat([() => new BloquesGB(), () => new Camara(), () => new PruebaControl()]);
+	const N = PROGRAMAS.length;
 	function pintarMenu() {
 		px.fill(0);
 		gbCaja(px, 0, 0, GB_W, 22, 3);
-		gbCentrado8(px, 'MAQUINITA', 4, 0);
+		gbCentrado8(px, 'GAME BOY', 4, 0);
 		gbCaja(px, 0, 22, GB_W, 1, 2);
-		for (let i = 0; i < 4; i++) {
-			const y = 32 + i * 23;
+		const desde = Math.max(0, Math.min(elegido - 1, N - 4));
+		if (desde > 0 && ((tic / 15) | 0) % 2) gbTexto(px, '^', 148, 26, 3);
+		if (desde + 4 < N && ((tic / 15) | 0) % 2) gbTexto(px, 'v', 148, 116, 3);
+		for (let i = desde; i < desde + 4 && i < N; i++) {
+			const y = 32 + (i - desde) * 23;
 			if (i === elegido) { gbCaja(px, 12, y - 5, GB_W - 24, 22, 1); if (((tic / 20) | 0) % 2 === 0) gbTexto(px, '>', 16, y + 2, 3); }
 			gbDibujo(px, ICONOS[i], 26, y, false);
 			gbTexto(px, NOMBRES[i], 48, y + 2, 3);
@@ -232,8 +242,8 @@ const consola = (() => {
 		const nuevos = (ahora & ~antes) | sueltos | sueltosMando;
 		sueltos = sueltosMando = 0; antes = ahora;
 		if (enMenu) {
-			if (nuevos & B.arriba) elegido = (elegido + 3) % 4;
-			if (nuevos & B.abajo) elegido = (elegido + 1) % 4;
+			if (nuevos & B.arriba) elegido = (elegido + N - 1) % N;
+			if (nuevos & B.abajo) elegido = (elegido + 1) % N;
 			if (nuevos & (B.A | B.inicio)) { programa = PROGRAMAS[elegido](); programa.empezar(); enMenu = false; }
 		} else if (nuevos & B.elegir) { programa.terminar(); programa = null; enMenu = true; }
 		else programa.paso(ahora, nuevos);

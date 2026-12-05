@@ -44,6 +44,33 @@ const T = { vacio: 0, pasto: 1, tierra: 2, ladrillo: 3, moneda: 4, piedra: 5, ma
 const dos = n => String(n).padStart(2, '0');
 
 /* ---------- Saltarín: corre y salta, junta monedas, rompe ladrillos de abajo y pisa escarabajos ---------- */
+/* 1.71: los juegos de GameBoy.c (SALTARIN nuevo, COLORES, KARTS, CUEVAS, FLIPPER, GOLF), pasados a WebAssembly */
+let gbw = null;
+fetch('wasm/gameboy.wasm').then(r => r.arrayBuffer()).then(b => WebAssembly.instantiate(b)).then(({ instance }) => { gbw = instance.exports; }).catch(() => {});
+class JuegoC {
+	constructor(j) { this.j = j; this.listo = false; }
+	arrancar() {
+		if (this.listo || !gbw) return;
+		this.guardado = +(localStorage.getItem('saltarin_niveles') || 1);
+		gbw.gbjPonerGuardado(this.guardado);
+		gbw.gbjEmpezar(this.j, ((Math.random() * 0x7fffffff) | 1) >>> 0);
+		this.listo = true;
+	}
+	empezar() { this.arrancar(); }
+	paso(ap, nu) {
+		this.arrancar();
+		if (!this.listo) return;
+		gbw.gbjPaso(ap & 0x7f, nu & 0x7f);
+		gbw.gbjSonido();
+		const g = gbw.gbjGuardado();
+		if (g !== this.guardado) { this.guardado = g; try { localStorage.setItem('saltarin_niveles', g); } catch (_) {} }
+	}
+	dibujar(px) {
+		if (!this.listo) { gbCentrado(px, 'CARGANDO', 68, 3); return; }
+		px.set(new Uint8Array(gbw.memory.buffer, gbw.gbjDibujar(), GB_W * GB_H));
+	}
+	terminar() {}
+}
 class Saltarin {
 	azar(n) { this.semilla = (Math.imul(this.semilla, 1103515245) + 12345) >>> 0; return (this.semilla >>> 16) % n; }
 	duro(c, f) {
