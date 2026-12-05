@@ -11,10 +11,10 @@ const kTiles = [
 	["  3333  ", " 300013 ", " 301113 ", " 311123 ", "  3333  ", "   23   ", "   23   ", "   23   "],
 ];
 const kMonedaCanto = ["   33   ", "  3003  ", "  3013  ", "  3013  ", "  3013  ", "  3013  ", "  3003  ", "   33   "];
-const kHeroe = [
-	["      3333      ", "    33222233    ", "   3222222223   ", "  322222222223  ", "  333333333333  ", "  300000000003  ", " 30003300330003 ", " 30003300330003 ", " 30000000000003 ", "  300033330003  ", "   3000000003   ", "    33333333    ", "   3112112113   ", "   3333333333   ", "    33    33    ", "   333    333   "],
-	["      3333      ", "    33222233    ", "   3222222223   ", "  322222222223  ", "  333333333333  ", "  300000000003  ", " 30003300330003 ", " 30003300330003 ", " 30000000000003 ", "  300033330003  ", "   3000000003   ", "    33333333    ", "   3112112113   ", "   3333333333   ", "     33  33     ", "    333  333    "],
-	["      3333      ", "    33222233    ", "   3222222223   ", "  322222222223  ", "  333333333333  ", "  300000000003  ", " 30003300330003 ", " 30003300330003 ", " 30000000000003 ", "  300003300003  ", "   3000330003   ", "  3333333333 3  ", " 3 3112112113   ", "   3333333333   ", "   33      33   ", "  333      333  "],   
+const kHeroe = [   /* 1.59: el personaje propio (gorro con pompón, ojos grandes, campera) */
+	["       33       ", "      3113      ", "    33222233    ", "   3222222223   ", "   3111111113   ", "  300000000003  ", "  300003000303  ", "  300003000303  ", "  300000000003  ", "   3000033003   ", "    33333333    ", "   3222222223   ", "  321222222123  ", "   3222222223   ", "    333  333    ", "   3333  3333   "],
+	["       33       ", "      3113      ", "    33222233    ", "   3222222223   ", "   3111111113   ", "  300000000003  ", "  300003000303  ", "  300003000303  ", "  300000000003  ", "   3000033003   ", "    33333333    ", "   3222222223   ", "  321222222123  ", "   3222222223   ", "   333    333   ", "  3333    3333  "],
+	["       33       ", "      3113      ", "    33222233    ", "   3222222223   ", "   3111111113   ", "  300000000003  ", "  300003000303  ", "  300003000303  ", "  300000000003  ", "   3000033003   ", "    33333333    ", " 33222222222233 ", "3  3222222223  3", "   3222222223   ", "   333    333   ", "  333      333  "],
 ];
 const kEscarabajo = [
 	["                ", "                ", "     333333     ", "   3322222233   ", "  322222222223  ", " 32222222222223 ", " 32200222200223 ", "3220330220330223", "3220330220330223", "3222222222222223", "3333333333333333", " 31111111111113 ", "  333333333333  ", "  3  3    3  3  ", " 3  3      3  3 ", "                "],
@@ -171,7 +171,7 @@ class Saltarin {
 		if (this.x < this.cam) { this.x = this.cam; this.vx = Math.max(0, this.vx); }
 		if (Math.abs(this.vx) > 0.1) this.paso_++;
 		this.tomarMonedas();
-		this.cam = Math.max(this.cam, Math.min(this.x - 64, MUNDO_W * 8 - GB_W));
+		this.cam = Math.max(this.cam, Math.min(Math.floor(this.x) - 64, MUNDO_W * 8 - GB_W));
 		if (this.y > GB_H + 4) { this.morir(); return; }
 		if (this.x + 14 >= this.mastil * 8) {
 			this.sumar(Math.max(100, Math.trunc(15 * 8 - this.y) * 20));
@@ -216,13 +216,13 @@ class Saltarin {
 		gbDibujo(px, kBandera, this.mastil * 8 - cam - 3, by, true);
 		for (const e of this.e) {
 			if (e.estado < 0 || (e.estado === 0 && e.x > this.cam + GB_W + 8)) continue;
-			const x = Math.round(e.x) - cam, y = Math.round(e.y);
+			const x = Math.floor(e.x) - cam, y = Math.floor(e.y);
 			if (e.estado === 2) gbDibujo(px, kAplastado, x, y + 11); else gbDibujo(px, kEscarabajo[((this.tic / 10) | 0) % 2], x, y);
 		}
 		if (this.estado !== 4) {
 			let cuadro = !this.suelo && this.estado === 1 ? 2 : ((this.paso_ / 6) | 0) % 2;
 			if (this.estado === 2) cuadro = 2;
-			gbDibujo(px, kHeroe[cuadro], Math.round(this.x) - cam, Math.round(this.y), this.mira);
+			gbDibujo(px, kHeroe[cuadro], Math.floor(this.x) - cam, Math.floor(this.y), this.mira);   /* 1.59: pegado al pixel, sin temblar */
 		}
 		gbCaja(px, 0, 0, GB_W, 16, 0);
 		gbTexto8(px, 'PIPOx' + dos(Math.max(0, this.vidas)), 0, 0, 3);

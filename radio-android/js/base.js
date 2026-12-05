@@ -10,7 +10,7 @@ function medir() {
 	const w = innerWidth, h = innerHeight;
 	S.esc = Math.min(w / 320, h / 460);
 	S.H = Math.max(460, Math.round(h / S.esc));
-	S.R = Math.min(4, (devicePixelRatio || 1) * S.esc);
+	S.R = Math.min(3, (devicePixelRatio || 1) * S.esc);   /* 1.60.1: hasta 3 (con 4 los teléfonos se trababan dibujando) */
 	app.style.transform = `translateX(${Math.round((w - 320 * S.esc) / 2)}px) scale(${S.esc})`;
 	app.style.height = S.H + 'px';
 }
@@ -132,8 +132,9 @@ app.addEventListener('pointerdown', e => {
 	if (gesto.id !== null) return;
 	const p = enEscenario(e);
 	const yHoja = arribaDisco() + 26 + 260 + 6;
-	const libre = pag.actual >= 3 ? true : p.y >= yHoja;
-	if (!libre || pag.reserva.some(f => f(pag.actual, p.x, p.y))) return;
+	const borde = p.x < 24 || p.x > 296;   /* 1.57: deslizando desde el borde siempre se cambia de página */
+	const libre = borde || pag.actual >= 3 || p.y >= yHoja;
+	if (!libre || (!borde && pag.reserva.some(f => f(pag.actual, p.x, p.y)))) return;
 	gesto.id = e.pointerId; gesto.x0 = p.x; gesto.y0 = p.y; gesto.activo = true; gesto.paginando = false;
 }, true);
 app.addEventListener('pointermove', e => {

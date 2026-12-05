@@ -100,7 +100,7 @@ function iconoClima(ctx, codigo, x, y, r, hora, mono) {
 		ctx.rect(cx - k * 0.45, cy + k * 0.1, k, k * 0.4); ctx.fill();
 	};
 	const sol = (cx, cy, k) => {
-		ctx.fillStyle = ctx.strokeStyle = mono ? '#fff' : '#ffd60a'; ctx.lineWidth = k * 0.13; ctx.lineCap = 'round';
+		ctx.fillStyle = ctx.strokeStyle = '#ffd60a';   /* 1.59: el sol, siempre amarillo */ ctx.lineWidth = k * 0.13; ctx.lineCap = 'round';
 		ctx.beginPath(); ctx.arc(cx, cy, k * 0.45, 0, 7); ctx.fill();
 		for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * k * 0.68, cy + Math.sin(a) * k * 0.68); ctx.lineTo(cx + Math.cos(a) * k * 0.88, cy + Math.sin(a) * k * 0.88); ctx.stroke(); }
 	};
@@ -127,9 +127,21 @@ function iconoClima(ctx, codigo, x, y, r, hora, mono) {
 	else if (tipo === 3) { ctx.strokeStyle = mono ? '#fff' : '#d1d1d6'; ctx.lineWidth = r * 0.14; ctx.lineCap = 'round'; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(x - r * 0.75, y - r * 0.4 + i * r * 0.4); ctx.lineTo(x + r * 0.75, y - r * 0.4 + i * r * 0.4); ctx.stroke(); } }
 	else {
 		nube(x, y - r * 0.2, r * 0.8, mono ? '#fff' : '#d1d1d6');
-		ctx.strokeStyle = tipo === 5 || mono ? '#fff' : '#64d2ff'; ctx.lineWidth = r * 0.12; ctx.lineCap = 'round';
-		if (tipo === 6) { ctx.fillStyle = mono ? '#fff' : '#ffd60a'; ctx.beginPath(); ctx.moveTo(x, y + r * 0.25); ctx.lineTo(x - r * 0.25, y + r * 0.65); ctx.lineTo(x, y + r * 0.6); ctx.lineTo(x - r * 0.1, y + r * 0.95); ctx.lineTo(x + r * 0.25, y + r * 0.5); ctx.lineTo(x, y + r * 0.55); ctx.closePath(); ctx.fill(); }
-		else for (let i = -1; i <= 1; i++) { ctx.beginPath(); ctx.moveTo(x + i * r * 0.4, y + r * 0.42); ctx.lineTo(x + i * r * 0.4 - r * 0.12, y + r * 0.75); ctx.stroke(); }
+		/* 1.59: las gotas siempre azules y el rayo siempre amarillo; la nieve, blanca */
+		const gota = (gx, gy, k) => {
+			ctx.fillStyle = '#5abeff'; ctx.beginPath(); ctx.moveTo(gx, gy - k);
+			ctx.bezierCurveTo(gx + k * 0.15, gy - k * 0.45, gx + k * 0.6, gy - k * 0.1, gx + k * 0.6, gy + k * 0.25);
+			ctx.arc(gx, gy + k * 0.25, k * 0.6, 0, Math.PI);
+			ctx.bezierCurveTo(gx - k * 0.6, gy - k * 0.1, gx - k * 0.15, gy - k * 0.45, gx, gy - k); ctx.fill();
+		};
+		if (tipo === 6) {
+			gota(x - r * 0.5, y + r * 0.62, r * 0.17); gota(x + r * 0.45, y + r * 0.7, r * 0.17);
+			ctx.fillStyle = '#ffd60a'; ctx.beginPath(); ctx.moveTo(x, y + r * 0.25); ctx.lineTo(x - r * 0.25, y + r * 0.65); ctx.lineTo(x, y + r * 0.6); ctx.lineTo(x - r * 0.1, y + r * 0.95); ctx.lineTo(x + r * 0.25, y + r * 0.5); ctx.lineTo(x, y + r * 0.55); ctx.closePath(); ctx.fill();
+		} else if (tipo === 4) for (let i = -1; i <= 1; i++) gota(x + i * r * 0.4, y + r * (i === 0 ? 0.72 : 0.6), r * 0.17);
+		else {
+			ctx.strokeStyle = '#fff'; ctx.lineWidth = r * 0.12; ctx.lineCap = 'round';
+			for (let i = -1; i <= 1; i++) { ctx.beginPath(); ctx.moveTo(x + i * r * 0.4, y + r * 0.42); ctx.lineTo(x + i * r * 0.4 - r * 0.12, y + r * 0.75); ctx.stroke(); }
+		}
 	}
 	ctx.restore();
 }

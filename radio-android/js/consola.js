@@ -60,10 +60,23 @@ const consola = (() => {
 	(ctx => {
 		ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, arriba);
 		ctx.save(); ctx.beginPath(); ctx.rect(0, arriba, W, H - arriba); ctx.clip();
-		ctx.fillStyle = degrade(ctx, ['rgb(224,222,217)', 'rgb(205,203,197)'], 0, arriba, W * 0.25, H); ctx.fillRect(0, arriba, W, H);
+		/* 1.58: plástico gris cálido mate: luz suave de arriba, manchitas del inyectado y un grano fino de dos tamaños */
+		ctx.fillStyle = degrade(ctx, ['rgb(219,216,208)', 'rgb(200,196,187)'], 0, arriba, W * 0.2, H); ctx.fillRect(0, arriba, W, H);
 		let s = 7;
 		const az = () => { s = (Math.imul(s, 1103515245) + 12345) >>> 0; return s >>> 16; };
-		for (let i = 0; i < 9000; i++) { const x = (az() % 6400) / 20, y = arriba + (az() % 3440) / 20 * (H - arriba) / 172; ctx.fillStyle = az() & 1 ? 'rgba(255,255,255,.10)' : 'rgba(0,0,0,.05)'; ctx.fillRect(x, y, 0.5, 0.5); }
+		for (let i = 0; i < 260; i++) { const x = az() % 340 - 10, y = arriba + az() % (H - arriba), r = 6 + az() % 22; ctx.fillStyle = az() & 1 ? 'rgba(255,255,255,.025)' : 'rgba(60,50,40,.02)'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
+		const p1 = 1 / S.R;
+		for (let i = 0; i < 26000; i++) { const x = (az() % 6400) / 20, y = arriba + (az() % ((H - arriba) * 20)) / 20; ctx.fillStyle = az() % 3 === 0 ? 'rgba(255,255,255,.09)' : 'rgba(40,32,24,.045)'; ctx.fillRect(x, y, p1, p1); }
+		ctx.fillStyle = 'rgba(30,24,18,.035)';
+		for (let i = 0; i < 2500; i++) { const x = (az() % 3200) / 10, y = arriba + (az() % ((H - arriba) * 10)) / 10; ctx.beginPath(); ctx.arc(x + 0.6, y + 0.6, 0.6, 0, 7); ctx.fill(); }
+		/* el parlante: seis ranuras inclinadas abajo a la derecha, hundidas */
+		ctx.save(); ctx.translate(W - 42, H - 36); ctx.rotate(-0.44);
+		for (let i = 0; i < 6; i++) {
+			const rx = -24 + i * 9, ra = () => { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(rx, -20, 4.5, 40, 2.25) : ctx.rect(rx, -20, 4.5, 40); };
+			ctx.fillStyle = degrade(ctx, ['rgba(31,28,26,.85)', 'rgba(77,71,66,.55)'], 0, -20, 0, 20); ra(); ctx.fill();
+			ctx.save(); ctx.translate(0, 0.7); ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = 0.5; ra(); ctx.stroke(); ctx.restore();
+		}
+		ctx.restore();
 		ctx.restore();
 		ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(0, arriba, W, 0.5);
 		ctx.fillStyle = degrade(ctx, ['rgba(0,0,0,.16)', 'rgba(0,0,0,0)'], 0, arriba + 0.5, 0, arriba + 8); ctx.fillRect(0, arriba + 0.5, W, 7.5);
@@ -93,20 +106,21 @@ const consola = (() => {
 		}
 		ctx.save(); ctx.beginPath(); ctx.arc(cruz.x, cruz.y, 8, 0, 7); ctx.clip();
 		ctx.fillStyle = degrade(ctx, ['rgba(0,0,0,.35)', 'rgba(255,255,255,.12)'], 0, cruz.y - 8, 0, cruz.y + 8); ctx.fillRect(cruz.x - 8, cruz.y - 8, 16, 16); ctx.restore();
-		const azul = G(0x2b, 0x36, 0x9c), rb = 20;
+		const azul = G(0x2a, 0x30, 0x7c, 0.92), rb = 20;   /* 1.58: la tinta impresa: azul apagado */
 		[bA, bB].forEach((c, i) => {
 			ctx.save(); ctx.beginPath(); ctx.arc(c.x, c.y, rb + 4, 0, 7); ctx.clip();
 			ctx.fillStyle = degrade(ctx, ['rgba(0,0,0,.18)', 'rgba(0,0,0,.05)'], 0, c.y - rb - 4, 0, c.y + rb + 4); ctx.fillRect(0, 0, W, H); ctx.restore();
 			ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 0.7; ctx.beginPath(); ctx.arc(c.x, c.y + 0.6, rb + 4, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke();
 			ctx.save(); sombra(ctx, 2.5, 3.5, 'rgba(0,0,0,.5)'); ctx.fillStyle = G(0xa8, 0x22, 0x60); ctx.beginPath(); ctx.arc(c.x, c.y, rb, 0, 7); ctx.fill(); ctx.restore();
 			ctx.save(); ctx.beginPath(); ctx.arc(c.x, c.y, rb, 0, 7); ctx.clip();
-			ctx.fillStyle = degrade(ctx, ['rgba(0,0,0,0)', 'rgba(0,0,0,.3)'], 0, c.y - rb * 0.2, 0, c.y + rb); ctx.fillRect(0, 0, W, H);
-			const br = ctx.createRadialGradient(c.x - rb * .35, c.y - rb * .45, 0, c.x - rb * .35, c.y - rb * .45, rb * .9); br.addColorStop(0, 'rgba(255,255,255,.38)'); br.addColorStop(1, 'rgba(255,255,255,0)');
+			ctx.fillStyle = degrade(ctx, ['rgba(0,0,0,0)', 'rgba(0,0,0,.22)'], 0, c.y - rb * 0.1, 0, c.y + rb); ctx.fillRect(0, 0, W, H);
+			/* 1.58: plástico mate: luz difusa y ancha, sin punto de brillo */
+			const br = ctx.createRadialGradient(c.x - rb * .2, c.y - rb * .35, 0, c.x - rb * .2, c.y - rb * .35, rb * 1.3); br.addColorStop(0, 'rgba(255,255,255,.13)'); br.addColorStop(1, 'rgba(255,255,255,0)');
 			ctx.fillStyle = br; ctx.fillRect(0, 0, W, H); ctx.restore();
-			ctx.strokeStyle = 'rgba(110,16,60,.8)'; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.arc(c.x, c.y, rb - 0.3, 0, 7); ctx.stroke();
-			ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.beginPath(); ctx.ellipse(c.x - rb * .34, c.y - rb * .56, rb * .21, rb * .12, 0, 0, 7); ctx.fill();
-			ctx.fillStyle = azul; ctx.font = 'italic bold 13px "Helvetica Neue",Helvetica,Roboto,Arial,sans-serif'; ctx.textBaseline = 'top';
-			ctx.fillText(i ? 'B' : 'A', c.x + rb * 0.35, c.y + rb + 5);
+			ctx.strokeStyle = 'rgba(92,14,50,.7)'; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.arc(c.x, c.y, rb - 0.3, 0, 7); ctx.stroke();
+			ctx.strokeStyle = 'rgba(255,255,255,.2)'; ctx.beginPath(); ctx.arc(c.x, c.y, rb - 1.2, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();   /* un filo de luz arriba */
+			ctx.save(); ctx.fillStyle = azul; ctx.font = 'italic bold 10px "Helvetica Neue",Helvetica,Roboto,Arial,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.letterSpacing = '0.5px';
+			ctx.fillText(i ? 'B' : 'A', c.x + rb * 0.45, c.y + rb + 12); ctx.restore();
 		});
 		[elegir, inicio].forEach((c, i) => {
 			ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(-0.44);
@@ -114,9 +128,9 @@ const consola = (() => {
 			ctx.save(); pil(-22, -7.5, 44, 15); ctx.clip(); ctx.fillStyle = degrade(ctx, ['rgba(0,0,0,.16)', 'rgba(0,0,0,.04)'], 0, -7.5, 0, 7.5); ctx.fillRect(-30, -10, 60, 20); ctx.restore();
 			ctx.save(); ctx.translate(0, 0.6); pil(-22, -7.5, 44, 15); ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 0.6; ctx.stroke(); ctx.restore();
 			ctx.save(); sombra(ctx, 1.5, 2, 'rgba(0,0,0,.45)'); ctx.fillStyle = G(0x96, 0x97, 0x9e); pil(-17, -4.5, 34, 9); ctx.fill(); ctx.restore();
-			ctx.save(); pil(-17, -4.5, 34, 9); ctx.clip(); ctx.fillStyle = degrade(ctx, ['rgba(255,255,255,.3)', 'rgba(0,0,0,.12)'], 0, -4.5, 0, 4.5); ctx.fillRect(-20, -6, 40, 12); ctx.restore();
-			ctx.fillStyle = azul; ctx.font = 'italic bold 8.5px "Helvetica Neue",Helvetica,Roboto,Arial,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-			ctx.fillText(i ? 'INICIO' : 'ELEGIR', 0, 9);
+			ctx.save(); pil(-17, -4.5, 34, 9); ctx.clip(); ctx.fillStyle = degrade(ctx, ['rgba(255,255,255,.14)', 'rgba(0,0,0,.14)'], 0, -4.5, 0, 4.5);   /* 1.58: goma mate */ ctx.fillRect(-20, -6, 40, 12); ctx.restore();
+			ctx.fillStyle = azul; ctx.font = 'italic bold 7px "Helvetica Neue",Helvetica,Roboto,Arial,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.letterSpacing = '1.3px';
+			ctx.fillText(i ? 'INICIO' : 'ELEGIR', 0, 15);
 			ctx.restore();
 		});
 	})(frente.ctx);

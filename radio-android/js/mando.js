@@ -1,10 +1,11 @@
 /* El control: cualquier gamepad que Android reconozca (USB o Bluetooth; el de PS3/PS4/Xbox sirven).
-   PS / HOME = ir a la consola y volver; en la consola juega; en las otras páginas maneja la radio:
-   START prende/apaga, L1/R1 cambian de radio, arriba/abajo el volumen e izquierda/derecha cambian de página. */
+   1.57-1.60, igual que en el iPod: en toda la app L1/R1 cambian de página y L2/R2 el volumen (con la rayita a la
+   izquierda); PS (apretarlo corto) va a la consola y vuelve. En la consola y en los cartuchos el control juega; en las
+   páginas de la radio X o START prende/apaga, derecha/abajo la radio siguiente e izquierda/arriba la anterior. */
 'use strict';
 const mando = (() => {
-	const M = { L1: 256, R1: 512, PS: 1024 };
-	let ahora = 0, nombre = '', andando = false;
+	const M = { L1: 256, R1: 512, PS: 1024, L2: 2048, R2: 4096, X: 8192 };
+	let ahora = 0, nombre = '', andando = false, psDesde = 0;
 	function leer() {
 		const lista = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : [];
 		const g = lista[0];
@@ -15,29 +16,48 @@ const mando = (() => {
 		if (b(12)) n |= B.arriba; if (b(13)) n |= B.abajo; if (b(14)) n |= B.izq; if (b(15)) n |= B.der;
 		if (b(0) || b(3)) n |= B.A;        /* X / triángulo (A / Y) */
 		if (b(1) || b(2)) n |= B.B;        /* círculo / cuadrado (B / X) */
+		if (b(0)) n |= M.X;
 		if (b(8)) n |= B.elegir; if (b(9)) n |= B.inicio;
-		if (b(4)) n |= M.L1; if (b(5)) n |= M.R1; if (b(16)) n |= M.PS;
+		if (b(4)) n |= M.L1; if (b(5)) n |= M.R1; if (b(6)) n |= M.L2; if (b(7)) n |= M.R2; if (b(16)) n |= M.PS;
 		const lx = g.axes[0] || 0, ly = g.axes[1] || 0;
 		if (lx < -0.5) n |= B.izq; else if (lx > 0.5) n |= B.der;
 		if (ly < -0.5) n |= B.arriba; else if (ly > 0.5) n |= B.abajo;
 		return n;
 	}
+
+	/* 1.60: la rayita del volumen, finita, a la izquierda */
+	const raya = div(app, 7, 0, 4, 120, 'z-index:30;border-radius:2px;background:rgba(128,128,128,.35);box-shadow:0 0 0 .5px rgba(0,0,0,.3);opacity:0;transition:opacity .25s;pointer-events:none;overflow:hidden');
+	const lleno = div(raya, 0, 0, 4, 120, 'background:rgba(255,255,255,.9)');
+	let escondeRaya = 0;
+	function mostrarRaya(v) {
+		raya.style.top = Math.round(S.H / 2 - 60) + 'px';
+		const h = Math.round(120 * Math.max(0, Math.min(1, v)));
+		lleno.style.top = (120 - h) + 'px'; lleno.style.height = h + 'px';
+		raya.style.opacity = 1;
+		clearTimeout(escondeRaya); escondeRaya = setTimeout(() => { raya.style.opacity = 0; }, 1200);
+	}
+
 	function apreto(n) {
-		if (n & M.PS) { irAPagina(pag.actual === 3 ? 0 : 3); return; }
-		if (pag.actual === 3) { consola.mandoApreto(n & 0xFF); return; }
-		if (pag.actual === 4) return;   /* 1.47: en los cartuchos el control juega (lo lee la página en cada cuadro) */
-		if (n & B.inicio) playPausa();
-		if (n & M.R1) paso(1);
-		if (n & M.L1) paso(-1);
-		if (n & B.arriba) { ponerVolumen(radio.vol + 1 / 16); tocadiscos.mostrarVolumen(radio.vol); }
-		if (n & B.abajo) { ponerVolumen(radio.vol - 1 / 16); tocadiscos.mostrarVolumen(radio.vol); }
-		if (n & B.izq) irAPagina(pag.actual - 1);
-		if (n & B.der) irAPagina(pag.actual + 1);
+		if (n & M.L1) irAPagina(pag.actual - 1);
+		if (n & M.R1) irAPagina(pag.actual + 1);
+		if (n & (M.L1 | M.R1)) return;
+		if (n & (M.L2 | M.R2)) {
+			ponerVolumen(radio.vol + (n & M.R2 ? 1 : -1) / 16);
+			tocadiscos.mostrarVolumen(radio.vol); mostrarRaya(radio.vol);
+			return;
+		}
+		if (pag.actual === 3) { if (n & 0xFF) consola.mandoApreto(n & 0xFF); return; }
+		if (pag.actual === 4) return;   /* en los cartuchos el control juega (lo lee la página en cada cuadro) */
+		if (n & (M.X | B.inicio)) playPausa();
+		if (n & (B.der | B.abajo)) paso(1);
+		else if (n & (B.izq | B.arriba)) paso(-1);
 	}
 	function vuelta() {
-		const n = leer(), nuevos = n & ~ahora;
+		const n = leer(), nuevos = n & ~ahora, soltados = ahora & ~n;
 		ahora = n;
-		if (nuevos) apreto(nuevos);
+		if (nuevos & M.PS) psDesde = performance.now();
+		if ((soltados & M.PS) && performance.now() - psDesde < 1000) irAPagina(pag.actual === 3 ? 0 : 3);
+		if (nuevos & ~M.PS) apreto(nuevos & ~M.PS);
 		if (nombre) requestAnimationFrame(vuelta); else andando = false;
 	}
 	const arrancar = () => { if (!andando) { andando = true; requestAnimationFrame(vuelta); } };
