@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Radio para iPod · Estudio83</title>
-<meta name="description" content="La Radio B&amp;O como app para iPod touch y iPhone con iOS 6 y jailbreak. Versión 1.68.">
+<meta name="description" content="La Radio B&amp;O como app para iPod touch y iPhone con iOS 6 y jailbreak. Versión 1.69.">
 <meta name="theme-color" content="#0e0e0e">
 <style>
   :root{--bg:#0e0e0e;--card:#171717;--line:#262626;--ink:#f2f2ef;--mute:#8d8d88;--acc:#e2261c}
@@ -53,10 +53,10 @@
 <main>
   <h1>Radio para iPod</h1>
   <p class="bajada">La Radio B&amp;O como app de verdad para iPod touch 4 y iPhone 4S con iOS 6 y jailbreak: el disco, el tocadiscos con su display de puntos, los relojes y la consola de bolsillo.</p>
-  <span class="version">VERSIÓN 1.68</span>
+  <span class="version">VERSIÓN 1.69</span>
   <div class="botones">
-    <a class="boton principal" href="RadioBO-1.68.deb" download data-goatcounter-click="radio-ipod-deb"><b>Bajar RadioBO-1.68.deb</b><span>Recomendado · se instala con OpenSSH o Cydia</span></a>
-    <a class="boton" href="RadioBO-1.68.ipa" download data-goatcounter-click="radio-ipod-ipa"><b>Bajar RadioBO-1.68.ipa</b><span>Alternativa · necesita AppSync</span></a>
+    <a class="boton principal" href="RadioBO-1.69.deb" download data-goatcounter-click="radio-ipod-deb"><b>Bajar RadioBO-1.69.deb</b><span>Recomendado · se instala con OpenSSH o Cydia</span></a>
+    <a class="boton" href="RadioBO-1.69.ipa" download data-goatcounter-click="radio-ipod-ipa"><b>Bajar RadioBO-1.69.ipa</b><span>Alternativa · necesita AppSync</span></a>
     <a class="boton" href="../radio-android/" data-goatcounter-click="radio-android"><b>App para Android</b><span>Se abre en Chrome y se instala desde el menú</span></a>
     <a class="boton" href="../i/" data-goatcounter-click="radio-ipod-web"><b>Versión web</b><span>La de antes, sin instalar nada</span></a>
   </div>
@@ -70,6 +70,7 @@
 
   <h2>LO NUEVO</h2>
   <ul class="nuevo">
+    <li>1.69: la radio, el tocadiscos y el reloj nítidos y en movimiento en la tele; RIO, RUTA, ESQUI y BALDES más fáciles; cartucho nuevo MELODIA (música de 8 bits)</li>
     <li>1.68: pixeles limpios (sin rayitas ni grilla), la tele fluida, PS solo conecta el control (2 s lo corta), las páginas con L1 y R1, y SALTARIN con sonido</li>
     <li>1.66: jugando, L1 y R1 cambian de página solo si se mantienen apretados (un roce pasaba de la Atari al Game Boy)</li>
     <li>1.65: los juegos de la Atari vuelven a los pixeles de siempre (el iPod no daba abasto con la tele y el control); en RIO todo más chico para que entre más río</li>
@@ -114,9 +115,9 @@
   <ol class="pasos">
     <li>El aparato tiene que tener iOS 6 con jailbreak y <b>OpenSSH</b> instalado desde Cydia.</li>
     <li>Bajá el <code>.deb</code> a la computadora y copialo al aparato (cambiá <code>IP_DEL_IPHONE</code> por la que figura en Ajustes → Wi-Fi):
-      <pre>scp -o HostKeyAlgorithms=+ssh-rsa -o PubkeyAcceptedAlgorithms=+ssh-rsa RadioBO-1.68.deb root@IP_DEL_IPHONE:/var/root/</pre></li>
+      <pre>scp -o HostKeyAlgorithms=+ssh-rsa -o PubkeyAcceptedAlgorithms=+ssh-rsa RadioBO-1.69.deb root@IP_DEL_IPHONE:/var/root/</pre></li>
     <li>Instalala (si ya tenés una versión anterior, se instala encima):
-      <pre>ssh -o HostKeyAlgorithms=+ssh-rsa -o PubkeyAcceptedAlgorithms=+ssh-rsa root@IP_DEL_IPHONE "dpkg -i /var/root/RadioBO-1.68.deb &amp;&amp; su -c uicache mobile"</pre></li>
+      <pre>ssh -o HostKeyAlgorithms=+ssh-rsa -o PubkeyAcceptedAlgorithms=+ssh-rsa root@IP_DEL_IPHONE "dpkg -i /var/root/RadioBO-1.69.deb &amp;&amp; su -c uicache mobile"</pre></li>
     <li>Listo: el ícono aparece en la pantalla de inicio.</li>
   </ol>
   <p class="nota">La contraseña de fábrica de root es <code>alpine</code>. Si usás el <code>.ipa</code>, hace falta AppSync y un instalador de .ipa.</p>
