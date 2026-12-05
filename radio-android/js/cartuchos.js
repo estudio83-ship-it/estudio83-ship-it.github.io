@@ -113,6 +113,8 @@ const cartuchos = (() => {
 			sobra -= 16.6; n++;
 			const m = mando.botones8();
 			const bm = (m & 31) | (m & 32 ? B.fuego : 0) | (m & 128 ? B.select : 0) | (m & 64 ? B.reset : 0);
+			const j2 = mando.jugador2();
+			if (at.atJugador2) at.atJugador2(j2 === null ? 0 : 1, j2 || 0);   /* 1.62: el segundo control */
 			at.atPaso(botonesJoy | botonesToque | bm | pendientes);
 			pendientes = 0;
 		}

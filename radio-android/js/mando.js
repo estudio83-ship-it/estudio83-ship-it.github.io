@@ -63,7 +63,22 @@ const mando = (() => {
 	const arrancar = () => { if (!andando) { andando = true; requestAnimationFrame(vuelta); } };
 	addEventListener('gamepadconnected', arrancar);
 	addEventListener('gamepaddisconnected', () => { ahora = 0; });
+	/* 1.62: el segundo control (jugador 2) para los juegos de a dos: direcciones y FUEGO de los cartuchos */
+	function segundo() {
+		const lista = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : [];
+		const g = lista[1];
+		if (!g) return null;
+		const b = i => g.buttons[i] && (g.buttons[i].pressed || g.buttons[i].value > 0.5);
+		let n = 0;
+		if (b(12)) n |= 1; if (b(13)) n |= 2; if (b(14)) n |= 4; if (b(15)) n |= 8;
+		if (b(0) || b(1) || b(2) || b(3)) n |= 16;
+		const lx = g.axes[0] || 0, ly = g.axes[1] || 0;
+		if (lx < -0.5) n |= 4; else if (lx > 0.5) n |= 8;
+		if (ly < -0.5) n |= 1; else if (ly > 0.5) n |= 2;
+		return n;
+	}
 	return {
+		jugador2: segundo,
 		botones8: () => (andando ? ahora & 0xFF : 0),
 		estado: () => nombre,
 		arrancar,
