@@ -9,10 +9,11 @@ function relojNegro(ctx, cx, cy, R, d, timer) {
 	ctx.translate(cx, cy);
 	ctx.fillStyle = '#000';
 	ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.fill();
-	/* 1.48: el temporizador (hasta 30 minutos = una vuelta): un sector naranja desde las 12, debajo de todo */
+	/* 1.48: el temporizador (una vuelta = 60 minutos, como el minutero): un sector rojo desde las 12, debajo de las
+	   rayitas, los números y las agujas */
 	if (timer && timer.min > 0) {
-		const a = Math.min(30, timer.min) / 30 * 2 * Math.PI;
-		ctx.fillStyle = timer.cargando ? 'rgba(242,157,56,.95)' : 'rgba(242,157,56,.8)';
+		const a = Math.min(60, timer.min) / 60 * 2 * Math.PI;
+		ctx.fillStyle = timer.cargando ? 'rgba(255,59,48,.92)' : 'rgba(255,59,48,.78)';
 		ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, R * 0.93, -Math.PI / 2, -Math.PI / 2 + a); ctx.closePath(); ctx.fill();
 	}
 	/* las rayitas: 60, más largas y claras en las horas */
@@ -59,13 +60,6 @@ function relojNegro(ctx, cx, cy, R, d, timer) {
 	ctx.restore();
 	ctx.fillStyle = NARANJA;
 	ctx.beginPath(); ctx.arc(0, 0, R * 0.027, 0, 7); ctx.fill();
-	/* lo que falta, chiquito y en naranja, abajo del centro */
-	if (timer && (timer.min > 0 || timer.suena)) {
-		const seg = Math.max(0, Math.ceil(timer.min * 60)), t = timer.suena ? '0:00' : Math.floor(seg / 60) + ':' + String(seg % 60).padStart(2, '0');
-		ctx.fillStyle = timer.suena && Math.floor(performance.now() / 400) % 2 ? '#000' : NARANJA;
-		ctx.font = `500 ${Math.round(R * 0.13)}px ${LETRA}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-		ctx.fillText(t, 0, R * 0.38);
-	}
 	ctx.fillStyle = '#000';
 	ctx.beginPath(); ctx.arc(0, 0, R * 0.011, 0, 7); ctx.fill();
 	ctx.restore();
@@ -167,8 +161,7 @@ function tarjeta(ctx, x, y, w, h, fondo) {
 	const r = Math.min(22, Math.min(w, h) * 0.16);
 	ctx.beginPath();
 	if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h);
-	ctx.fillStyle = fondo || '#000'; ctx.fill();
-	ctx.strokeStyle = '#2c2c2e'; ctx.lineWidth = 2; ctx.stroke();
+	ctx.fillStyle = fondo || '#000'; ctx.fill();   /* 1.48: sin filo: las tarjetas no se delimitan */
 }
 const esNoche = () => { const h = new Date().getHours(); return h >= 20 || h < 7; };
 /* el clima en tarjeta, como el de la foto: a la izquierda el ícono grande y la temperatura de ahora; al lado las
@@ -221,7 +214,7 @@ const horizontal = (() => {
 	el.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;background:#000;z-index:100;display:none;touch-action:none';
 	document.body.appendChild(el);
 	const ctx = el.getContext('2d');
-	let activa = false, w = 0, h = 0, elegida = guardado.leer('tarjetaElegida', 1), cajas = null, salida = null;
+	let activa = false, w = 0, h = 0, elegida = guardado.leer('tarjetaElegida', 1), cajas = null, salida = null, entrada = null;
 	function destinos(W, H) {
 		const m = Math.max(8, Math.min(W, H) * 0.035), g = m * 0.8, mitad = (W - 2 * m - g) / 2, hT = H - 2 * m;
 		const otras = [0, 1, 2].filter(i => i !== elegida), hA = Math.round((hT - g) * (otras[0] === 0 ? 0.42 : 0.5));
@@ -251,6 +244,22 @@ const horizontal = (() => {
 		relojNegro(ctx, x0 + (meta.x - x0) * e, y0 + (meta.y - y0) * e, r0 + (meta.r - r0) * e, d);
 		if (k >= 1) { salida = null; activa = false; el.style.display = 'none'; }
 	}
+	/* 1.48: al acostar el iPod, lo contrario: el reloj sale de su lugar de la página y viaja a su tarjeta mientras
+	   aparecen las otras */
+	function dibujarEntrada(W, H) {
+		const k = Math.min(1, (performance.now() - entrada.t0) / 750), e = k * k * (3 - 2 * k), d = new Date(), meta = destinos(W, H);
+		meta.forEach(([x, y, ww, hh], i) => {
+			if (i === 1) return;
+			ctx.globalAlpha = e;
+			if (i === 0) climaTarjeta(ctx, x, y, ww, hh, window.climaActual ? window.climaActual() : null, 4);
+			else { tarjeta(ctx, x, y, ww, hh); const pw = Math.min(ww * 0.86, hh * 1.1), ph = Math.min(hh * 0.8, pw * 1.05); calendarioNegro(ctx, x + (ww - pw) / 2, y + (hh - ph) / 2, pw, ph, d); }
+		});
+		ctx.globalAlpha = 1;
+		const c = meta[1], x1 = c[0] + c[2] / 2, y1 = c[1] + c[3] / 2, r1 = Math.min(c[2], c[3]) / 2 - Math.min(c[2], c[3]) * 0.07;
+		const de = entrada.desde;
+		relojNegro(ctx, de.x + (x1 - de.x) * e, de.y + (y1 - de.y) * e, de.r + (r1 - de.r) * e, d);
+		if (k >= 1) { entrada = null; cajas = meta.map(m => m.slice()); }
+	}
 	function cuadro() {
 		if (!activa) return;
 		requestAnimationFrame(cuadro);
@@ -259,6 +268,7 @@ const horizontal = (() => {
 		ctx.setTransform(r, 0, 0, r, 0, 0);
 		ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
 		if (salida) { dibujarSalida(W, H); return; }
+		if (entrada) { dibujarEntrada(W, H); return; }
 		const d = new Date(), clima = window.climaActual ? window.climaActual() : null, meta = destinos(W, H);
 		if (!cajas) cajas = meta.map(c => c.slice());
 		/* cada tarjeta va hacia su lugar nuevo, suave */
@@ -285,7 +295,7 @@ const horizontal = (() => {
 		}
 		activa = si; salida = null;
 		el.style.display = si ? 'block' : 'none';
-		if (si) requestAnimationFrame(cuadro);
+		if (si) { const l = relojes.lugarReloj(); entrada = { t0: performance.now(), desde: l }; requestAnimationFrame(cuadro); }
 	}
 	addEventListener('resize', revisar);
 	pag.alCambiar.push(revisar);
