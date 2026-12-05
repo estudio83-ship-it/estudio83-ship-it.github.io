@@ -56,7 +56,7 @@ const mando = (() => {
 		const n = leer(), nuevos = n & ~ahora, soltados = ahora & ~n;
 		ahora = n;
 		if (nuevos & M.PS) psDesde = performance.now();
-		if ((soltados & M.PS) && performance.now() - psDesde < 1000) irAPagina(pag.actual === 3 ? 0 : 3);
+		/* 1.68: PS ya no cambia de página (las páginas van con L1 y R1) */
 		if (nuevos & ~M.PS) apreto(nuevos & ~M.PS);
 		if (nombre) requestAnimationFrame(vuelta); else andando = false;
 	}
