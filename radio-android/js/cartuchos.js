@@ -10,10 +10,10 @@ const cartuchos = (() => {
 	p.style.background = '#0d0c0b';
 
 	/* ---------- la pantalla ---------- */
-	const pantalla = document.createElement('canvas'); pantalla.width = 160; pantalla.height = 120;
+	const pantalla = document.createElement('canvas'); pantalla.width = 320; pantalla.height = 240;   /* 1.63: la imagen viene al doble (Scale2x) */
 	pantalla.className = 'abs pix'; pantalla.style.cssText += `left:0;top:0;width:${PANT.w}px;height:${PANT.h}px;background:#000`;
 	p.appendChild(pantalla);
-	const pctx = pantalla.getContext('2d'), img = pctx.createImageData(160, 120);
+	const pctx = pantalla.getContext('2d'), img = pctx.createImageData(320, 240);
 	const tubo = lienzo(PANT.w, PANT.h, p, 0, 0);
 	tubo.style.pointerEvents = 'none';   /* los toques pasan a la pantalla (para elegir cartucho) */
 	(ctx => {   /* las líneas del tubo y la luz de los bordes */
@@ -38,7 +38,7 @@ const cartuchos = (() => {
 	const dedos = new Map(), leerDedos = () => 0;
 
 	/* acostado: la pantalla ocupa todo el teléfono */
-	const grande = document.createElement('canvas'); grande.width = 160; grande.height = 120;
+	const grande = document.createElement('canvas'); grande.width = 320; grande.height = 240;
 	grande.className = 'pix'; grande.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:60;background:#000;display:none;touch-action:none';
 	const lineas = document.createElement('div');
 	lineas.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:61;display:none;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.08) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,rgba(0,0,0,0) 55%,rgba(0,0,0,.16))';
@@ -126,7 +126,7 @@ const cartuchos = (() => {
 		if (t - guardadoT > 2000) { guardadoT = t; guardado.poner('recordsCartuchos', Array.from({ length: cuantos() }, (_, k) => at.atRecord(k))); }
 	}
 	function pintar() {
-		const src = new Uint8Array(mem.buffer, at.atPixeles(), 160 * 120), pal = new Uint8Array(mem.buffer, at.atPaleta(), 18 * 3), d = img.data;
+		const src = new Uint8Array(mem.buffer, at.atPixeles(), 320 * 240), pal = new Uint8Array(mem.buffer, at.atPaleta(), 18 * 3), d = img.data;
 		for (let i = 0, j = 0; i < src.length; i++, j += 4) { const c = src[i] * 3; d[j] = pal[c]; d[j + 1] = pal[c + 1]; d[j + 2] = pal[c + 2]; d[j + 3] = 255; }
 		pctx.putImageData(img, 0, 0);
 		if (acostado) gctx.putImageData(img, 0, 0);
