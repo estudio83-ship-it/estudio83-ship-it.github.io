@@ -104,6 +104,15 @@ function iconoClima(ctx, codigo, x, y, r, hora, mono) {
 		ctx.beginPath(); ctx.arc(cx, cy, k * 0.45, 0, 7); ctx.fill();
 		for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * k * 0.68, cy + Math.sin(a) * k * 0.68); ctx.lineTo(cx + Math.cos(a) * k * 0.88, cy + Math.sin(a) * k * 0.88); ctx.stroke(); }
 	};
+	/* 1.50: la nube delante del sol o la luna va en otro tono (gris) con un filito negro que la separa */
+	const nubeDelante = (cx, cy, k) => {
+		ctx.save(); ctx.strokeStyle = '#000'; ctx.lineWidth = k * 0.18; ctx.lineJoin = 'round';
+		ctx.beginPath();
+		ctx.arc(cx - k * 0.45, cy + k * 0.1, k * 0.42, 0, 7); ctx.moveTo(cx + k * 0.6, cy - k * 0.2); ctx.arc(cx + k * 0.05, cy - k * 0.2, k * 0.55, 0, 7);
+		ctx.moveTo(cx + k * 0.93, cy + k * 0.12); ctx.arc(cx + k * 0.55, cy + k * 0.12, k * 0.38, 0, 7); ctx.rect(cx - k * 0.45, cy + k * 0.1, k, k * 0.4);
+		ctx.stroke(); ctx.restore();
+		nube(cx, cy, k, '#98989e');
+	};
 	const luna = (cx, cy, k) => {   /* de noche: una luna en cuarto */
 		ctx.save();
 		ctx.beginPath(); ctx.arc(cx, cy, k * 0.6, 0, 7); ctx.clip();
@@ -112,8 +121,8 @@ function iconoClima(ctx, codigo, x, y, r, hora, mono) {
 	};
 	ctx.save();
 	if (tipo === 0) (noche ? luna : sol)(x, y, r);
-	else if (tipo === 1 && noche) { luna(x - r * 0.25, y - r * 0.25, r * 0.8); nube(x + r * 0.1, y + r * 0.2, r * 0.7, '#fff'); }
-	else if (tipo === 1) { sol(x - r * 0.25, y - r * 0.25, r * 0.8); nube(x + r * 0.1, y + r * 0.2, r * 0.7, '#fff'); }
+	else if (tipo === 1 && noche) { luna(x - r * 0.25, y - r * 0.25, r * 0.8); nubeDelante(x + r * 0.1, y + r * 0.2, r * 0.7); }
+	else if (tipo === 1) { sol(x - r * 0.25, y - r * 0.25, r * 0.8); nubeDelante(x + r * 0.1, y + r * 0.2, r * 0.7); }
 	else if (tipo === 2) nube(x, y, r * 0.85, mono ? '#fff' : '#d1d1d6');
 	else if (tipo === 3) { ctx.strokeStyle = mono ? '#fff' : '#d1d1d6'; ctx.lineWidth = r * 0.14; ctx.lineCap = 'round'; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(x - r * 0.75, y - r * 0.4 + i * r * 0.4); ctx.lineTo(x + r * 0.75, y - r * 0.4 + i * r * 0.4); ctx.stroke(); } }
 	else {
