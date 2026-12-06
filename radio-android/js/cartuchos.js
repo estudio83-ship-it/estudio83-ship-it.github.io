@@ -27,15 +27,86 @@ const cartuchos = (() => {
 
 	/* 1.58: solo la pantalla sobre negro; se juega con el control. Sin control: tocar la pantalla elige en el menú,
 	   mantenerla apretada vuelve al menú y deslizando se cambia de página. */
-	const y0 = Math.round((H - PANT.h) * 0.42);
+	const y0 = Math.round(Math.max(6, (H - PANT.h - 200) * 0.3));   /* 1.82: más arriba, abajo van los controles */
 	p.style.background = '#000';
 	pantalla.style.top = tubo.style.top = y0 + 'px';
-	const ayuda = div(p, 0, y0 + PANT.h + 14, W, 12, `color:rgba(255,255,255,.22);font:600 7px ${LETRA};text-align:center;letter-spacing:1px;pointer-events:none`);
-	ayuda.textContent = 'MANTENÉ LA PANTALLA: MENÚ · DESLIZÁ: PÁGINAS';
+	const ayuda = div(p, 0, H - 16, W, 12, `color:rgba(255,255,255,.22);font:600 7px ${LETRA};text-align:center;letter-spacing:1px;pointer-events:none`);
+	ayuda.textContent = 'TOCÁ LA PANTALLA: ELEGIR · MANTENELA: MENÚ · DESLIZÁ: PÁGINAS';
 	const cuantos = () => (at && at.atCuantos ? at.atCuantos() : 4);
 	function pintarCartucho() {}
 	let botonesJoy = 0, pendientes = 0;   /* lo apretado aunque se suelte antes del cuadro siguiente */
-	const dedos = new Map(), leerDedos = () => 0;
+	/* 1.82: controles táctiles, para jugar sin control: la palanca a la izquierda, el botón rojo a la derecha y
+	   SELECT / RESET en el medio. Parado van debajo de la pantalla; acostado, transparentes encima del juego. */
+	const dedos = new Map(), controles = [];
+	function leerDedos() { let b = 0; for (const v of dedos.values()) b |= v; botonesToque = b; controles.forEach(c => c.pintar(b)); }
+	function tocable(el, calc, alSoltar) {
+		el.style.touchAction = 'none'; el.style.pointerEvents = 'auto';
+		const mover = e => {
+			const r = el.getBoundingClientRect(), f = el.offsetWidth / (r.width || 1);
+			dedos.set(e.pointerId, calc((e.clientX - r.left - r.width / 2) * f, (e.clientY - r.top - r.height / 2) * f, el.offsetWidth)); leerDedos();
+		};
+		el.addEventListener('pointerdown', e => {
+			e.stopPropagation(); despertarSonido();
+			try { el.setPointerCapture(e.pointerId); } catch (_) {}
+			mover(e); pendientes |= dedos.get(e.pointerId);   /* un toque cortito también cuenta */
+		});
+		el.addEventListener('pointermove', e => { if (dedos.has(e.pointerId)) mover(e); });
+		const fin = e => { if (dedos.delete(e.pointerId)) { if (alSoltar) alSoltar(); leerDedos(); } };
+		el.addEventListener('pointerup', fin); el.addEventListener('pointercancel', fin);
+	}
+	function palanca(padre, css) {
+		const base = document.createElement('div'), bola = document.createElement('div');
+		base.style.cssText = 'position:absolute;border-radius:50%;background:radial-gradient(circle at 50% 40%,#2c2c2c,#0a0a0a 70%);box-shadow:inset 0 3px 8px rgba(0,0,0,.9),0 0 0 2px #1d1d1d,0 0 0 3px rgba(255,255,255,.06);' + css;
+		for (let k = 0; k < 4; k++) {   /* las cuatro flechitas */
+			const r = document.createElement('div'), f = document.createElement('div');
+			r.style.cssText = `position:absolute;inset:0;transform:rotate(${k * 90}deg);pointer-events:none`;
+			f.style.cssText = 'position:absolute;left:50%;top:7%;width:0;height:0;margin-left:-5px;border:5px solid transparent;border-bottom:7px solid rgba(255,255,255,.22);border-top:0';
+			r.appendChild(f); base.appendChild(r);
+		}
+		bola.style.cssText = 'position:absolute;left:30%;top:30%;width:40%;height:40%;border-radius:50%;background:radial-gradient(circle at 38% 32%,#6a6a6a,#262626 55%,#0c0c0c);box-shadow:0 4px 8px rgba(0,0,0,.7);pointer-events:none;transition:transform .05s';
+		base.appendChild(bola); padre.appendChild(base);
+		const centrar = () => { bola.style.transform = ''; };
+		tocable(base, (dx, dy, w) => {
+			const d = Math.hypot(dx, dy), m = w * 0.3, k = d > m ? m / d : 1;
+			bola.style.transform = `translate(${dx * k}px,${dy * k}px)`;
+			if (d < w * 0.1) return 0;
+			const s = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) & 7;
+			return [B.der, B.der | B.abajo, B.abajo, B.abajo | B.izq, B.izq, B.izq | B.arriba, B.arriba, B.arriba | B.der][s];
+		}, centrar);
+		return { el: base, pintar() {} };
+	}
+	function botonRojo(padre, css) {
+		const b = document.createElement('div');
+		b.style.cssText = 'position:absolute;border-radius:50%;background:radial-gradient(circle at 38% 32%,#ff7a68,#d4190f 45%,#7a0703 85%);box-shadow:0 0 0 4px #161616,0 0 0 5px rgba(255,255,255,.07),0 5px 10px rgba(0,0,0,.6);transition:transform .05s,filter .05s;' + css;
+		padre.appendChild(b);
+		tocable(b, () => B.fuego);
+		return { el: b, pintar(n) { const s = n & B.fuego; b.style.transform = s ? 'scale(.93)' : ''; b.style.filter = s ? 'brightness(.8)' : ''; } };
+	}
+	function pastilla(padre, texto, bit, css) {
+		const b = document.createElement('div');
+		b.textContent = texto;
+		b.style.cssText = `position:absolute;border-radius:999px;background:linear-gradient(#3a3a3a,#1e1e1e);color:rgba(255,255,255,.7);font:700 8px ${LETRA};letter-spacing:1px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 4px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.1);` + css;
+		padre.appendChild(b);
+		tocable(b, () => bit);
+		return { el: b, pintar(n) { b.style.filter = n & bit ? 'brightness(1.6)' : ''; } };
+	}
+	/* parado: debajo de la pantalla */
+	const zt = y0 + PANT.h + 8, cy = Math.round((zt + H - 22) / 2), ZP = { x: 80, r: 56 }, ZF = { x: 250, r: 38 };
+	controles.push(
+		palanca(p, `left:${ZP.x - ZP.r}px;top:${cy - ZP.r}px;width:${ZP.r * 2}px;height:${ZP.r * 2}px`),
+		botonRojo(p, `left:${ZF.x - ZF.r}px;top:${cy - ZF.r}px;width:${ZF.r * 2}px;height:${ZF.r * 2}px`),
+		pastilla(p, 'SELECT', B.select, `left:138px;top:${cy - 24}px;width:44px;height:18px`),
+		pastilla(p, 'RESET', B.reset, `left:138px;top:${cy + 6}px;width:44px;height:18px`));
+	pag.reserva.push((pg, x, y) => pg === 4 && (Math.hypot(x - ZP.x, y - cy) < ZP.r + 8 || Math.hypot(x - ZF.x, y - cy) < ZF.r + 8 || (x > 132 && x < 188 && Math.abs(y - cy + 6) < 26)));
+	/* acostado: encima del juego, medio transparentes */
+	const encima = document.createElement('div');
+	encima.style.cssText = 'position:fixed;inset:0;z-index:62;display:none;pointer-events:none';
+	document.body.appendChild(encima);
+	controles.push(
+		palanca(encima, 'left:5vh;bottom:6vh;width:40vh;height:40vh;opacity:.5'),
+		botonRojo(encima, 'right:9vh;bottom:10vh;width:24vh;height:24vh;opacity:.55'),
+		pastilla(encima, 'SELECT', B.select, 'left:4vh;top:4vh;width:18vh;height:7vh;opacity:.5'),
+		pastilla(encima, 'RESET', B.reset, 'right:4vh;top:4vh;width:18vh;height:7vh;opacity:.5'));
 
 	/* acostado: la pantalla ocupa todo el teléfono */
 	const grande = document.createElement('canvas'); grande.width = 160; grande.height = 120;
@@ -48,9 +119,11 @@ const cartuchos = (() => {
 	function revisarAcostado() {
 		acostado = activo && innerWidth > innerHeight;
 		grande.style.display = lineas.style.display = acostado ? 'block' : 'none';
+		encima.style.display = acostado && !(navigator.getGamepads && [...navigator.getGamepads()].some(Boolean)) ? 'block' : 'none';   /* con control, sin botones encima */
 		if (acostado && at) gctx.putImageData(img, 0, 0);
 	}
 	addEventListener('resize', revisarAcostado);
+	addEventListener('gamepadconnected', revisarAcostado); addEventListener('gamepaddisconnected', revisarAcostado);
 
 	/* los toques en la pantalla (la chica o la grande): tocar = elegir, mantener 0,7 s = el menú */
 	function enganchar(el, aPixel) {
