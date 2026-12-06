@@ -7,13 +7,17 @@ const cartuchos = (() => {
 	const W = 320, H = S.H, PANT = { w: 320, h: 240 };
 	const B = { arriba: 1, abajo: 2, izq: 4, der: 8, fuego: 16, select: 32, reset: 64 };
 	let at = null, mem = null, activo = false, botonesToque = 0;
+	/* 1.83: los cartuchos propios (el emulador, Vcs.c) y lo privado: viven solo en este teléfono, nunca en la página */
+	let vcs = false, vcsReset = 0, roms = [], vibEspera = 0;
+	const B2 = 128;   /* el segundo botón (el círculo del control) */
 	p.style.background = '#0d0c0b';
 
 	/* ---------- la pantalla ---------- */
 	const pantalla = document.createElement('canvas'); pantalla.width = 160; pantalla.height = 120;   /* 1.65: de vuelta a los pixeles de siempre (sin redondear) */
 	pantalla.className = 'abs pix'; pantalla.style.cssText += `left:0;top:0;width:${PANT.w}px;height:${PANT.h}px;background:#000`;
 	p.appendChild(pantalla);
-	const pctx = pantalla.getContext('2d'), img = pctx.createImageData(160, 120);
+	const pctx = pantalla.getContext('2d');
+	let img = pctx.createImageData(160, 120);
 	const tubo = lienzo(PANT.w, PANT.h, p, 0, 0);
 	tubo.style.pointerEvents = 'none';   /* los toques pasan a la pantalla (para elegir cartucho) */
 	(ctx => {   /* las líneas del tubo y la luz de los bordes */
@@ -30,8 +34,39 @@ const cartuchos = (() => {
 	const y0 = Math.round(Math.max(6, (H - PANT.h - 200) * 0.3));   /* 1.82: más arriba, abajo van los controles */
 	p.style.background = '#000';
 	pantalla.style.top = tubo.style.top = y0 + 'px';
-	const ayuda = div(p, 0, H - 16, W, 12, `color:rgba(255,255,255,.22);font:600 7px ${LETRA};text-align:center;letter-spacing:1px;pointer-events:none`);
-	ayuda.textContent = 'TOCÁ LA PANTALLA: ELEGIR · MANTENELA: MENÚ · DESLIZÁ: PÁGINAS';
+	const ayuda = div(p, 0, H - 16, W - 70, 12, `color:rgba(255,255,255,.22);font:600 7px ${LETRA};text-align:center;letter-spacing:1px;pointer-events:none`);
+	ayuda.textContent = 'TOCÁ: ELEGIR · MANTENÉ: MENÚ · DESLIZÁ: PÁGINAS';
+	/* 1.83: MIS ARCHIVOS: cartuchos propios (.a26 / .bin de 2K a 16K) o un paquete .json; quedan guardados en el teléfono */
+	const elegirArch = document.createElement('input');
+	elegirArch.type = 'file'; elegirArch.multiple = true; elegirArch.style.display = 'none';
+	document.body.appendChild(elegirArch);
+	const misArch = div(p, W - 74, H - 20, 66, 16, `border-radius:99px;border:1px solid rgba(255,255,255,.2);color:rgba(255,255,255,.5);font:700 7px ${LETRA};letter-spacing:1px;display:flex;align-items:center;justify-content:center`);
+	misArch.textContent = 'MIS ARCHIVOS';
+	misArch.addEventListener('click', () => { if (!fuePagina()) elegirArch.click(); });
+	const aBase64 = b => { let s = ''; for (let i = 0; i < b.length; i += 4096) s += String.fromCharCode.apply(null, b.subarray(i, i + 4096)); return btoa(s); };
+	const deBase64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+	elegirArch.addEventListener('change', async () => {
+		const pr = guardado.leer('privado', {}); pr.c = pr.c || {};
+		let algo = 0;
+		for (const f of elegirArch.files) {
+			const n = f.name, bajo = n.toLowerCase();
+			try {
+				if (bajo.endsWith('.json')) {
+					const j = JSON.parse(await f.text());
+					if (j.n) pr.n = j.n; if (j.l) pr.l = j.l; Object.assign(pr.c, j.c || {}); algo++;
+				} else if (bajo.endsWith('.txt')) {
+					const s = await f.text();
+					if (/^[\s.X]+$/.test(s)) pr.l = s; else pr.n = s;
+					algo++;
+				} else {
+					const b = new Uint8Array(await f.arrayBuffer());
+					if ([2048, 4096, 8192, 16384].includes(b.length)) { pr.c[n] = aBase64(b); algo++; }
+				}
+			} catch (_) {}
+		}
+		elegirArch.value = '';
+		if (algo) { guardado.poner('privado', pr); location.reload(); }
+	});
 	const cuantos = () => (at && at.atCuantos ? at.atCuantos() : 4);
 	function pintarCartucho() {}
 	let botonesJoy = 0, pendientes = 0;   /* lo apretado aunque se suelte antes del cuadro siguiente */
@@ -75,12 +110,12 @@ const cartuchos = (() => {
 		}, centrar);
 		return { el: base, pintar() {} };
 	}
-	function botonRojo(padre, css) {
+	function botonRojo(padre, css, bits = B.fuego) {
 		const b = document.createElement('div');
 		b.style.cssText = 'position:absolute;border-radius:50%;background:radial-gradient(circle at 38% 32%,#ff7a68,#d4190f 45%,#7a0703 85%);box-shadow:0 0 0 4px #161616,0 0 0 5px rgba(255,255,255,.07),0 5px 10px rgba(0,0,0,.6);transition:transform .05s,filter .05s;' + css;
 		padre.appendChild(b);
-		tocable(b, () => B.fuego);
-		return { el: b, pintar(n) { const s = n & B.fuego; b.style.transform = s ? 'scale(.93)' : ''; b.style.filter = s ? 'brightness(.8)' : ''; } };
+		tocable(b, () => bits);
+		return { el: b, pintar(n) { const s = (n & bits) === bits; b.style.transform = s ? 'scale(.93)' : ''; b.style.filter = s ? 'brightness(.8)' : ''; } };
 	}
 	function pastilla(padre, texto, bit, css) {
 		const b = document.createElement('div');
@@ -91,20 +126,22 @@ const cartuchos = (() => {
 		return { el: b, pintar(n) { b.style.filter = n & bit ? 'brightness(1.6)' : ''; } };
 	}
 	/* parado: debajo de la pantalla */
-	const zt = y0 + PANT.h + 8, cy = Math.round((zt + H - 22) / 2), ZP = { x: 80, r: 56 }, ZF = { x: 250, r: 38 };
+	const zt = y0 + PANT.h + 8, cy = Math.round((zt + H - 22) / 2), ZP = { x: 80, r: 56 }, ZF = { x: 258, y: cy - 14, r: 34 }, Z2 = { x: 204, y: cy + 30, r: 16 };
 	controles.push(
 		palanca(p, `left:${ZP.x - ZP.r}px;top:${cy - ZP.r}px;width:${ZP.r * 2}px;height:${ZP.r * 2}px`),
-		botonRojo(p, `left:${ZF.x - ZF.r}px;top:${cy - ZF.r}px;width:${ZF.r * 2}px;height:${ZF.r * 2}px`),
+		botonRojo(p, `left:${ZF.x - ZF.r}px;top:${ZF.y - ZF.r}px;width:${ZF.r * 2}px;height:${ZF.r * 2}px`),
+		botonRojo(p, `left:${Z2.x - Z2.r}px;top:${Z2.y - Z2.r}px;width:${Z2.r * 2}px;height:${Z2.r * 2}px`, B.fuego | B2),   /* 1.83: el segundo botón (salto largo) */
 		pastilla(p, 'SELECT', B.select, `left:138px;top:${cy - 24}px;width:44px;height:18px`),
 		pastilla(p, 'RESET', B.reset, `left:138px;top:${cy + 6}px;width:44px;height:18px`));
-	pag.reserva.push((pg, x, y) => pg === 4 && (Math.hypot(x - ZP.x, y - cy) < ZP.r + 8 || Math.hypot(x - ZF.x, y - cy) < ZF.r + 8 || (x > 132 && x < 188 && Math.abs(y - cy + 6) < 26)));
+	pag.reserva.push((pg, x, y) => pg === 4 && (Math.hypot(x - ZP.x, y - cy) < ZP.r + 8 || Math.hypot(x - ZF.x, y - ZF.y) < ZF.r + 8 || Math.hypot(x - Z2.x, y - Z2.y) < Z2.r + 8 || (x > 132 && x < 188 && Math.abs(y - cy + 6) < 26)));
 	/* acostado: encima del juego, medio transparentes */
 	const encima = document.createElement('div');
 	encima.style.cssText = 'position:fixed;inset:0;z-index:62;display:none;pointer-events:none';
 	document.body.appendChild(encima);
 	controles.push(
 		palanca(encima, 'left:5vh;bottom:6vh;width:40vh;height:40vh;opacity:.5'),
-		botonRojo(encima, 'right:9vh;bottom:10vh;width:24vh;height:24vh;opacity:.55'),
+		botonRojo(encima, 'right:9vh;bottom:14vh;width:24vh;height:24vh;opacity:.55'),
+		botonRojo(encima, 'right:36vh;bottom:5vh;width:12vh;height:12vh;opacity:.55', B.fuego | B2),
 		pastilla(encima, 'SELECT', B.select, 'left:4vh;top:4vh;width:18vh;height:7vh;opacity:.5'),
 		pastilla(encima, 'RESET', B.reset, 'right:4vh;top:4vh;width:18vh;height:7vh;opacity:.5'));
 
@@ -135,6 +172,7 @@ const cartuchos = (() => {
 		el.addEventListener('pointerup', e => {
 			clearTimeout(reloj);
 			if (mantuvo || !at || fuePagina()) return;
+			if (vcs) { vcsReset = 8; return; }   /* 1.83: en un cartucho propio, tocar arranca la partida */
 			const q = aPixel(e);
 			at.atTocar(Math.floor(q.x), Math.floor(q.y));
 			pintar();
@@ -162,12 +200,22 @@ const cartuchos = (() => {
 			n.connect(f); f.connect(gn); gn.connect(ac.destination); n.start();
 			voces.push({ g, o, f, gn });
 		}
+		/* 1.83: el sonido del emulador (los dos canales del TIA, hechos por Vcs.c) */
+		const sp = ac.createScriptProcessor(1024, 0, 1);
+		sp.onaudioprocess = e => {
+			const o = e.outputBuffer.getChannelData(0);
+			if (!vcs || !at || !activo) { o.fill(0); return; }
+			at.vcsAudio(at.wSonido(), o.length, ac.sampleRate);
+			const s = new Int16Array(mem.buffer, at.wSonido(), o.length);
+			for (let i = 0; i < o.length; i++) o[i] = s[i] / 32768 * 0.7;
+		};
+		sp.connect(ac.destination);
 	}
 	function sonido() {
 		if (!ac || !at) return;
 		const t = ac.currentTime;
 		for (let v = 0; v < 2; v++) {
-			const tipo = activo ? at.atVozTipo(v) : 0, fr = at.atVozFrec(v), vol = at.atVozVol(v) / 15 * 0.12, k = voces[v];
+			const tipo = activo && !vcs ? at.atVozTipo(v) : 0, fr = at.atVozFrec(v), vol = at.atVozVol(v) / 15 * 0.12, k = voces[v];
 			k.g.gain.setTargetAtTime(tipo === 1 ? vol : 0, t, 0.005);
 			k.gn.gain.setTargetAtTime(tipo === 2 ? vol * 2.2 : 0, t, 0.005);
 			if (tipo === 1) k.o.frequency.setTargetAtTime(fr, t, 0.002);
@@ -185,11 +233,30 @@ const cartuchos = (() => {
 		while (sobra >= 16.6 && n < 4) {
 			sobra -= 16.6; n++;
 			const m = mando.botones8();
-			const bm = (m & 31) | (m & 32 ? B.fuego : 0) | (m & 128 ? B.select : 0) | (m & 64 ? B.reset : 0);
+			const bm = (m & 31) | (m & 32 ? B.fuego | B2 : 0) | (m & 128 ? B.select : 0) | (m & 64 ? B.reset : 0);
 			const j2 = mando.jugador2();
 			if (at.atJugador2) at.atJugador2(j2 === null ? 0 : 1, j2 || 0);   /* 1.62: el segundo control */
-			at.atPaso(botonesJoy | botonesToque | bm | pendientes);
+			const todo = botonesJoy | botonesToque | bm | pendientes;
 			pendientes = 0;
+			if (vcs) {   /* 1.83: anda un cartucho propio: SELECT (o mantener la pantalla) vuelve al menú, RESET arranca */
+				if (todo & B.select) salirVcs();
+				else { let b = todo & (15 | B.fuego | B.reset); if (vcsReset > 0) { vcsReset--; b |= B.reset; } at.vcsCuadro(b); }
+			} else {
+				at.atPaso(todo);
+				const ex = at.atExtra();
+				if (ex >= 0) {
+					const r = roms[ex];
+					if (r) new Uint8Array(mem.buffer, at.wRom(), r.datos.length).set(r.datos);
+					if (r && at.vcsCargar(at.wRom(), r.datos.length)) {
+						at.vcsVolante(r.nombre.includes('INDY') ? 1 : 0);
+						at.vcsCuadro(0);
+						vcs = true; vcsReset = 0; tamPantalla(200);
+					} else at.atSalirExtra();
+				}
+				const v = at.atVibrar();   /* 1.79 en el iPod; 1.83 acá: vibra el teléfono (o el control) */
+				if (vibEspera > 0) vibEspera--;
+				else if (v) { vibrar(v); vibEspera = 30; }
+			}
 		}
 		if (!n) return;
 		pintar();
@@ -198,7 +265,26 @@ const cartuchos = (() => {
 		if (j !== antesJuego) { antesJuego = j; pintarCartucho(j); }
 		if (t - guardadoT > 2000) { guardadoT = t; guardado.poner('recordsCartuchos', Array.from({ length: cuantos() }, (_, k) => at.atRecord(k))); }
 	}
+	function vibrar(v) {
+		const ms = v === 1 ? 15 : 40;
+		const g = navigator.getGamepads ? [...navigator.getGamepads()].find(Boolean) : null;
+		if (g && g.vibrationActuator) g.vibrationActuator.playEffect('dual-rumble', { duration: ms, strongMagnitude: v === 1 ? 0.3 : 0.6, weakMagnitude: 0.5 }).catch(() => {});
+		else if (navigator.vibrate) navigator.vibrate(ms);
+	}
+	let altoAhora = 120;
+	function tamPantalla(h) {   /* el emulador dibuja 160 x 200; los juegos propios 160 x 120 */
+		if (h === altoAhora) return;
+		altoAhora = h; pantalla.height = grande.height = h; img = pctx.createImageData(160, h);
+	}
+	function salirVcs() { vcs = false; at.vcsCallar(); at.atSalirExtra(); tamPantalla(120); }
 	function pintar() {
+		if (vcs) {
+			const src = new Uint8Array(mem.buffer, at.vcsPixeles(), 160 * 200), pal = new Uint8Array(mem.buffer, at.vcsPaleta(), 128 * 3), d = img.data;
+			for (let i = 0, j = 0; i < src.length; i++, j += 4) { const c = src[i] * 3; d[j] = pal[c]; d[j + 1] = pal[c + 1]; d[j + 2] = pal[c + 2]; d[j + 3] = 255; }
+			pctx.putImageData(img, 0, 0);
+			if (acostado) gctx.putImageData(img, 0, 0);
+			return;
+		}
 		const src = new Uint8Array(mem.buffer, at.atPixelesChicos(), 160 * 120), pal = new Uint8Array(mem.buffer, at.atPaleta(), 24 * 3), d = img.data;
 		for (let i = 0, j = 0; i < src.length; i++, j += 4) { const c = src[i] * 3; d[j] = pal[c]; d[j + 1] = pal[c + 1]; d[j + 2] = pal[c + 2]; d[j + 3] = 255; }
 		pctx.putImageData(img, 0, 0);
@@ -218,7 +304,19 @@ const cartuchos = (() => {
 			fetch('wasm/cartucho.wasm').then(r => r.arrayBuffer()).then(b => WebAssembly.instantiate(b)).then(({ instance }) => {
 				at = instance.exports; mem = at.memory;
 				at.atIniciar((Math.random() * 4294967295) >>> 0 || 1);
+				const pr = guardado.leer('privado', {});
+				const texto = s => { const b = new TextEncoder().encode(String(s).slice(0, 2000)), q = new Uint8Array(mem.buffer, at.wTexto(), 2048); q.set(b); q[b.length] = 0; return at.wTexto(); };
+				if (pr.n) at.atPonerLatte(texto(pr.n));
 				guardado.leer('recordsCartuchos', []).forEach((v, k) => at.atPonerRecord(k, v | 0));
+				Object.keys(pr.c || {}).sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' })).forEach(n => {
+					if (roms.length >= 16) return;
+					let t = n.replace(/\.[^.]*$/, '').toUpperCase(); const par = t.indexOf('('); if (par >= 0) t = t.slice(0, par);
+					let nombre = ''; for (const c of t) if (nombre.length < 12 && (/[A-Z0-9]/.test(c) || (c === ' ' && nombre))) nombre += c;
+					nombre = nombre.trimEnd();
+					if (!nombre) return;
+					try { roms.push({ nombre, datos: deBase64(pr.c[n]) }); at.atPonerExtra(texto(nombre)); } catch (_) {}
+				});
+				if (pr.l) at.atPonerLogo(texto(pr.l));
 				at.atPaso(0);
 				ponerActivo(pag.actual === 4 && !document.hidden);
 				pintar();   /* que se vea el menú aunque todavía no esté en la página */
