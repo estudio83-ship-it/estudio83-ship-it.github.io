@@ -60,7 +60,7 @@ const cartuchos = (() => {
 			try {
 				if (bajo.endsWith('.json')) {
 					const j = JSON.parse(await f.text());
-					if (j.n) pr.n = j.n; if (j.l) pr.l = j.l; Object.assign(pr.c, j.c || {}); algo++;
+					if (j.n) pr.n = j.n; if (j.l) pr.l = j.l; Object.assign(pr.c, j.c || {}); pr.p = Object.assign(pr.p || {}, j.p || {}); algo++;
 				} else if (bajo.endsWith('.txt')) {
 					const s = await f.text();
 					if (/^[\s.X]+$/.test(s)) pr.l = s; else pr.n = s;
@@ -269,7 +269,12 @@ const cartuchos = (() => {
 		pintar();
 		sonido();
 		const j = at.atJuego() >= 0 ? at.atJuego() : at.atElegido();   /* 1.48: en el menú, el marcado */
-		if (j !== antesJuego) { antesJuego = j; pintarCartucho(j); }
+		if (j !== antesJuego) {
+			antesJuego = j; pintarCartucho(j);
+			const r = at.atJuego() < 0 ? roms[j - cuantos()] : null;   /* 1.92: la portada del marcado en la carpeta */
+			if (r && r.portada) { new Uint8Array(mem.buffer, at.wRom(), 16384).set(r.portada.subarray(0, 16384)); at.atPonerPortada(at.wRom(), r.portada.length); }
+			else at.atPonerPortada(0, 0);
+		}
 		if (t - guardadoT > 2000) { guardadoT = t; guardado.poner('recordsCartuchos', Array.from({ length: cuantos() }, (_, k) => at.atRecord(k))); }
 	}
 	function vibrar(v) {
@@ -292,7 +297,7 @@ const cartuchos = (() => {
 			if (acostado) gctx.putImageData(img, 0, 0);
 			return;
 		}
-		const src = new Uint8Array(mem.buffer, at.atPixelesChicos(), 160 * 120), pal = new Uint8Array(mem.buffer, at.atPaleta(), 24 * 3), d = img.data;
+		const src = new Uint8Array(mem.buffer, at.atPixelesChicos(), 160 * 120), pal = new Uint8Array(mem.buffer, at.atPaleta(), 256 * 3), d = img.data;
 		for (let i = 0, j = 0; i < src.length; i++, j += 4) { const c = src[i] * 3; d[j] = pal[c]; d[j + 1] = pal[c + 1]; d[j + 2] = pal[c + 2]; d[j + 3] = 255; }
 		pctx.putImageData(img, 0, 0);
 		if (acostado) gctx.putImageData(img, 0, 0);
@@ -321,7 +326,7 @@ const cartuchos = (() => {
 					let nombre = ''; for (const c of t) if (nombre.length < 12 && (/[A-Z0-9]/.test(c) || (c === ' ' && nombre))) nombre += c;
 					nombre = nombre.trimEnd();
 					if (!nombre) return;
-					try { roms.push({ nombre, datos: deBase64(pr.c[n]) }); at.atPonerExtra(texto(nombre)); } catch (_) {}
+					try { const tapa = (pr.p || {})[n.replace(/\.[^.]*$/, '') + '.por']; roms.push({ nombre, datos: deBase64(pr.c[n]), portada: tapa ? deBase64(tapa) : null }); at.atPonerExtra(texto(nombre)); } catch (_) {}   /* 1.92: con su portada */
 				});
 				if (pr.l) at.atPonerLogo(texto(pr.l));
 				at.atPaso(0);
