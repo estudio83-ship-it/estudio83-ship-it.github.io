@@ -45,8 +45,15 @@ const cartuchos = (() => {
 	misArch.addEventListener('click', () => { if (!fuePagina()) elegirArch.click(); });
 	const aBase64 = b => { let s = ''; for (let i = 0; i < b.length; i += 4096) s += String.fromCharCode.apply(null, b.subarray(i, i + 4096)); return btoa(s); };
 	const deBase64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+	/* 1.91: lo privado va en IndexedDB (entran cientos de cartuchos; localStorage se llenaba). Lo de antes se pasa solo. */
+	const bdPriv = () => new Promise((ok, mal) => { const r = indexedDB.open('rbo-privado', 1); r.onupgradeneeded = () => r.result.createObjectStore('k'); r.onsuccess = () => ok(r.result); r.onerror = () => mal(r.error); });
+	const leerPrivado = async () => {
+		try { const db = await bdPriv(); const v = await new Promise(ok => { const q = db.transaction('k').objectStore('k').get('privado'); q.onsuccess = () => ok(q.result); q.onerror = () => ok(undefined); }); if (v) return v; } catch (_) {}
+		return guardado.leer('privado', {});
+	};
+	const ponerPrivado = async v => { const db = await bdPriv(); await new Promise((ok, mal) => { const tr = db.transaction('k', 'readwrite'); tr.objectStore('k').put(v, 'privado'); tr.oncomplete = ok; tr.onerror = () => mal(tr.error); }); guardado.sacar('privado'); };
 	elegirArch.addEventListener('change', async () => {
-		const pr = guardado.leer('privado', {}); pr.c = pr.c || {};
+		const pr = await leerPrivado(); pr.c = pr.c || {};
 		let algo = 0;
 		for (const f of elegirArch.files) {
 			const n = f.name, bajo = n.toLowerCase();
@@ -65,7 +72,7 @@ const cartuchos = (() => {
 			} catch (_) {}
 		}
 		elegirArch.value = '';
-		if (algo) { guardado.poner('privado', pr); location.reload(); }
+		if (algo) { try { await ponerPrivado(pr); } catch (_) { guardado.poner('privado', pr); } location.reload(); }
 	});
 	const cuantos = () => (at && at.atCuantos ? at.atCuantos() : 4);
 	function pintarCartucho() {}
@@ -301,15 +308,15 @@ const cartuchos = (() => {
 	document.addEventListener('visibilitychange', () => ponerActivo(pag.actual === 4 && !document.hidden));
 	return {
 		empezar() {
-			fetch('wasm/cartucho.wasm').then(r => r.arrayBuffer()).then(b => WebAssembly.instantiate(b)).then(({ instance }) => {
+			fetch('wasm/cartucho.wasm').then(r => r.arrayBuffer()).then(b => WebAssembly.instantiate(b)).then(async ({ instance }) => {
 				at = instance.exports; mem = at.memory;
 				at.atIniciar((Math.random() * 4294967295) >>> 0 || 1);
-				const pr = guardado.leer('privado', {});
+				const pr = await leerPrivado();
 				const texto = s => { const b = new TextEncoder().encode(String(s).slice(0, 2000)), q = new Uint8Array(mem.buffer, at.wTexto(), 2048); q.set(b); q[b.length] = 0; return at.wTexto(); };
 				if (pr.n) at.atPonerLatte(texto(pr.n));
 				guardado.leer('recordsCartuchos', []).forEach((v, k) => at.atPonerRecord(k, v | 0));
 				Object.keys(pr.c || {}).sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' })).forEach(n => {
-					if (roms.length >= 16) return;
+					if (roms.length >= 400) return;   /* 1.91: hasta 400 juegos de Atari */
 					let t = n.replace(/\.[^.]*$/, '').toUpperCase(); const par = t.indexOf('('); if (par >= 0) t = t.slice(0, par);
 					let nombre = ''; for (const c of t) if (nombre.length < 12 && (/[A-Z0-9]/.test(c) || (c === ' ' && nombre))) nombre += c;
 					nombre = nombre.trimEnd();
