@@ -43,7 +43,7 @@ const mando = (() => {
 		if (n & M.R1) irAPagina(pag.actual + 1);
 		if (n & (M.L1 | M.R1)) return;
 		if (n & (M.L2 | M.R2)) {
-			ponerVolumen(radio.vol + (n & M.R2 ? 1 : -1) / 16);
+			ponerVolumen(radio.vol + (n & M.L2 ? 1 : -1) / 16);   // 1.98: L2 sube, R2 baja
 			tocadiscos.mostrarVolumen(radio.vol); mostrarRaya(radio.vol);
 			return;
 		}
