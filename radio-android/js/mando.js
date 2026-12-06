@@ -62,8 +62,17 @@ const mando = (() => {
 		if (nombre) requestAnimationFrame(vuelta); else andando = false;
 	}
 	const arrancar = () => { if (!andando) { andando = true; requestAnimationFrame(vuelta); } };
-	addEventListener('gamepadconnected', arrancar);
-	addEventListener('gamepaddisconnected', () => { ahora = 0; });
+	/* 1.99: un cartel arriba al conectar (verde) o desconectar (rojo) cada control: PS1, PS2 */
+	function cartelPS(texto, verde) {
+		const d = document.createElement('div');
+		d.textContent = texto;
+		d.style.cssText = 'position:fixed;top:30px;left:50%;transform:translateX(-50%);z-index:99;padding:8px 18px;border-radius:9px;' +
+			'font:bold 16px sans-serif;color:#fff;transition:opacity .5s;background:' + (verde ? 'rgba(26,158,46,.94)' : 'rgba(191,20,15,.92)');
+		document.body.appendChild(d);
+		setTimeout(() => { d.style.opacity = '0'; setTimeout(() => d.remove(), 600); }, 2500);
+	}
+	addEventListener('gamepadconnected', e => { arrancar(); cartelPS('PS' + (e.gamepad.index + 1) + ' CONECTADO', true); });
+	addEventListener('gamepaddisconnected', e => { ahora = 0; cartelPS('PS' + (e.gamepad.index + 1) + ' DESCONECTADO', false); });
 	/* 1.62: el segundo control (jugador 2) para los juegos de a dos: direcciones y FUEGO de los cartuchos */
 	function segundo() {
 		const lista = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : [];
