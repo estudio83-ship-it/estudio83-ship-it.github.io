@@ -4,7 +4,7 @@
    páginas de la radio X o START prende/apaga, derecha/abajo la radio siguiente e izquierda/arriba la anterior. */
 'use strict';
 const mando = (() => {
-	const M = { L1: 256, R1: 512, PS: 1024, L2: 2048, R2: 4096, X: 8192 };
+	const M = { L1: 256, R1: 512, PS: 1024, L2: 2048, R2: 4096, X: 8192, TRI: 16384 };
 	let ahora = 0, nombre = '', andando = false, psDesde = 0;
 	function leer() {
 		const lista = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : [];
@@ -17,6 +17,7 @@ const mando = (() => {
 		if (b(0) || b(3)) n |= B.A;        /* X / triángulo (A / Y) */
 		if (b(1) || b(2)) n |= B.B;        /* círculo / cuadrado (B / X) */
 		if (b(0)) n |= M.X;
+		if (b(3)) n |= M.TRI;   /* 1.93: el triángulo, aparte (la estrellita de favoritos) */
 		if (b(8)) n |= B.elegir; if (b(9)) n |= B.inicio;
 		if (b(4)) n |= M.L1; if (b(5)) n |= M.R1; if (b(6)) n |= M.L2; if (b(7)) n |= M.R2; if (b(16)) n |= M.PS;
 		const lx = g.axes[0] || 0, ly = g.axes[1] || 0;
@@ -80,6 +81,7 @@ const mando = (() => {
 	return {
 		jugador2: segundo,
 		botones8: () => (andando ? ahora & 0xFF : 0),
+		triangulo: () => (andando && (ahora & M.TRI) ? 1 : 0),
 		estado: () => nombre,
 		arrancar,
 	};

@@ -18,6 +18,11 @@ const cartuchos = (() => {
 	p.appendChild(pantalla);
 	const pctx = pantalla.getContext('2d');
 	let img = pctx.createImageData(160, 120);
+	/* 1.93: la portada de verdad (foto), dentro de un cartucho dibujado, encima de la pantalla */
+	const FX = 98, FY = 24, FW = 62, FH = 95, FU = 6;
+	const foto = document.createElement('canvas'); foto.width = FW * FU; foto.height = FH * FU;
+	foto.style.cssText = `position:absolute;left:${PANT.w * FX / 160}px;top:0;width:${PANT.w * FW / 160}px;height:${PANT.h * FH / 120}px;pointer-events:none;display:none;z-index:2`;
+	p.appendChild(foto);
 	const tubo = lienzo(PANT.w, PANT.h, p, 0, 0);
 	tubo.style.pointerEvents = 'none';   /* los toques pasan a la pantalla (para elegir cartucho) */
 	(ctx => {   /* las líneas del tubo y la luz de los bordes */
@@ -34,6 +39,7 @@ const cartuchos = (() => {
 	const y0 = Math.round(Math.max(6, (H - PANT.h - 200) * 0.3));   /* 1.82: más arriba, abajo van los controles */
 	p.style.background = '#000';
 	pantalla.style.top = tubo.style.top = y0 + 'px';
+	foto.style.top = (y0 + PANT.h * FY / 120) + 'px';
 	const ayuda = div(p, 0, H - 16, W - 70, 12, `color:rgba(255,255,255,.22);font:600 7px ${LETRA};text-align:center;letter-spacing:1px;pointer-events:none`);
 	ayuda.textContent = 'TOCÁ: ELEGIR · MANTENÉ: MENÚ · DESLIZÁ: PÁGINAS';
 	/* 1.83: MIS ARCHIVOS: cartuchos propios (.a26 / .bin de 2K a 16K) o un paquete .json; quedan guardados en el teléfono */
@@ -60,7 +66,7 @@ const cartuchos = (() => {
 			try {
 				if (bajo.endsWith('.json')) {
 					const j = JSON.parse(await f.text());
-					if (j.n) pr.n = j.n; if (j.l) pr.l = j.l; Object.assign(pr.c, j.c || {}); pr.p = Object.assign(pr.p || {}, j.p || {}); algo++;
+					if (j.n) pr.n = j.n; if (j.l) pr.l = j.l; Object.assign(pr.c, j.c || {}); pr.p = Object.assign(pr.p || {}, j.p || {}); pr.f = Object.assign(pr.f || {}, j.f || {}); algo++;
 				} else if (bajo.endsWith('.txt')) {
 					const s = await f.text();
 					if (/^[\s.X]+$/.test(s)) pr.l = s; else pr.n = s;
@@ -157,7 +163,9 @@ const cartuchos = (() => {
 	grande.className = 'pix'; grande.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:60;background:#000;display:none;touch-action:none';
 	const lineas = document.createElement('div');
 	lineas.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:61;display:none;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.08) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,rgba(0,0,0,0) 55%,rgba(0,0,0,.16))';
-	document.body.append(grande, lineas);
+	const fotoG = document.createElement('canvas'); fotoG.width = foto.width; fotoG.height = foto.height;
+	fotoG.style.cssText = `position:fixed;left:${FX / 1.6}vw;top:${FY / 1.2}vh;width:${FW / 1.6}vw;height:${FH / 1.2}vh;z-index:62;display:none;pointer-events:none`;
+	document.body.append(grande, lineas, fotoG);
 	const gctx = grande.getContext('2d');
 	let acostado = false;
 	function revisarAcostado() {
@@ -240,7 +248,7 @@ const cartuchos = (() => {
 		while (sobra >= 16.6 && n < 4) {
 			sobra -= 16.6; n++;
 			const m = mando.botones8();
-			const bm = (m & 31) | (m & 32 ? B.fuego | B2 : 0) | (m & 128 ? B.select : 0) | (m & 64 ? B.reset : 0);
+			const bm = (m & 31) | (m & 32 ? B.fuego | B2 : 0) | (m & 128 ? B.select : 0) | (m & 64 ? B.reset : 0) | (mando.triangulo && mando.triangulo() ? 256 : 0);
 			const j2 = mando.jugador2();
 			if (at.atJugador2) at.atJugador2(j2 === null ? 0 : 1, j2 || 0);   /* 1.62: el segundo control */
 			const todo = botonesJoy | botonesToque | bm | pendientes;
@@ -275,7 +283,52 @@ const cartuchos = (() => {
 			if (r && r.portada) { new Uint8Array(mem.buffer, at.wRom(), 16384).set(r.portada.subarray(0, 16384)); at.atPonerPortada(at.wRom(), r.portada.length); }
 			else at.atPonerPortada(0, 0);
 		}
+		ponerFoto();
+		if (at.atFavVersion() !== favVer) { favVer = at.atFavVersion(); guardado.poner('favoritosAtari', roms.filter((r, k) => at.atFavorito(k)).map(r => r.archivo)); }
 		if (t - guardadoT > 2000) { guardadoT = t; guardado.poner('recordsCartuchos', Array.from({ length: cuantos() }, (_, k) => at.atRecord(k))); }
+	}
+	/* 1.93: el cartucho con la foto */
+	let fotoDe = -1, fotoFav = -1, fotoVer = 0, favVer = 0;
+	function estrellaFoto(c, x, y, r) {
+		c.beginPath();
+		for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+		c.closePath();
+	}
+	function redondo(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+	function armarCartucho(im, fav) {
+		const c = foto.getContext('2d'), w = foto.width, h = foto.height;
+		c.clearRect(0, 0, w, h);
+		c.save(); redondo(c, 3, 3, w - 6, h - 6, 22); c.clip();
+		const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#333336'); g.addColorStop(1, '#121214');
+		c.fillStyle = g; c.fillRect(0, 0, w, h);
+		c.fillStyle = 'rgba(255,255,255,.10)'; c.fillRect(0, 0, w, 14);
+		for (let y = h - 92; y < h - 16; y += 13) { c.fillStyle = '#050505'; c.fillRect(26, y, w - 52, 6); c.fillStyle = '#525252'; c.fillRect(26, y + 6, w - 52, 2); }
+		c.restore();
+		redondo(c, 3, 3, w - 6, h - 6, 22); c.lineWidth = 3; c.strokeStyle = '#5c5c5c'; c.stroke();
+		const ex = 22, ey = 26, ew = w - 44, eh = h - 26 - 108;
+		redondo(c, ex, ey, ew, eh, 8); c.fillStyle = '#c7c7cc'; c.fill();
+		const fx = ex + 7, fy = ey + 7, fw = ew - 14, fh = eh - 14, e = Math.max(fw / im.width, fh / im.height);
+		c.save(); redondo(c, fx, fy, fw, fh, 4); c.clip();
+		c.imageSmoothingQuality = 'high';
+		c.drawImage(im, fx + fw / 2 - im.width * e / 2, fy + fh / 2 - im.height * e / 2, im.width * e, im.height * e);
+		c.restore();
+		if (fav) { estrellaFoto(c, w - 44, 44, 36); c.lineWidth = 10; c.strokeStyle = 'rgba(0,0,0,.8)'; c.stroke(); c.fillStyle = '#ffd61a'; c.fill(); }
+		fotoG.getContext('2d').clearRect(0, 0, w, h); fotoG.getContext('2d').drawImage(foto, 0, 0);
+	}
+	function ponerFoto() {
+		let ver = !vcs && at.atPortadaVisible() !== 0;
+		const k = ver ? at.atElegido() - cuantos() : -1, r = roms[k], fav = k >= 0 ? at.atFavorito(k) : 0;
+		if (!r || !r.foto) ver = false;
+		if (ver && (k !== fotoDe || fav !== fotoFav)) {
+			fotoDe = k; fotoFav = fav;
+			const yo = ++fotoVer;
+			ver = !!r.imagen;
+			if (r.imagen) armarCartucho(r.imagen, fav);
+			else { const im = new Image(); im.onload = () => { r.imagen = im; if (yo === fotoVer) { armarCartucho(im, fav); foto.style.display = 'block'; fotoG.style.display = acostado ? 'block' : 'none'; } }; im.src = 'data:image/jpeg;base64,' + r.foto; }
+		}
+		if (ver && k === fotoDe && !r.imagen) ver = false;
+		foto.style.display = ver ? 'block' : 'none';
+		fotoG.style.display = ver && acostado ? 'block' : 'none';
 	}
 	function vibrar(v) {
 		const ms = v === 1 ? 15 : 40;
@@ -326,8 +379,11 @@ const cartuchos = (() => {
 					let nombre = ''; for (const c of t) if (nombre.length < 12 && (/[A-Z0-9]/.test(c) || (c === ' ' && nombre))) nombre += c;
 					nombre = nombre.trimEnd();
 					if (!nombre) return;
-					try { const tapa = (pr.p || {})[n.replace(/\.[^.]*$/, '') + '.por']; roms.push({ nombre, datos: deBase64(pr.c[n]), portada: tapa ? deBase64(tapa) : null }); at.atPonerExtra(texto(nombre)); } catch (_) {}   /* 1.92: con su portada */
+					try { const base = n.replace(/\.[^.]*$/, ''), tapa = (pr.p || {})[base + '.por']; roms.push({ nombre, archivo: n, datos: deBase64(pr.c[n]), portada: tapa ? deBase64(tapa) : null, foto: (pr.f || {})[base + '.jpg'] || null }); at.atPonerExtra(texto(nombre)); } catch (_) {}   /* 1.92: con su portada; 1.93: y su foto */
 				});
+				const fv = guardado.leer('favoritosAtari', []);   /* 1.93: las estrellitas */
+				roms.forEach((r, k) => { if (fv.includes(r.archivo)) at.atPonerFavorito(k, 1); });
+				favVer = at.atFavVersion();
 				if (pr.l) at.atPonerLogo(texto(pr.l));
 				at.atPaso(0);
 				ponerActivo(pag.actual === 4 && !document.hidden);
