@@ -126,7 +126,7 @@ const cartuchos = (() => {
 		if (t - guardadoT > 2000) { guardadoT = t; guardado.poner('recordsCartuchos', Array.from({ length: cuantos() }, (_, k) => at.atRecord(k))); }
 	}
 	function pintar() {
-		const src = new Uint8Array(mem.buffer, at.atPixelesChicos(), 160 * 120), pal = new Uint8Array(mem.buffer, at.atPaleta(), 18 * 3), d = img.data;
+		const src = new Uint8Array(mem.buffer, at.atPixelesChicos(), 160 * 120), pal = new Uint8Array(mem.buffer, at.atPaleta(), 24 * 3), d = img.data;
 		for (let i = 0, j = 0; i < src.length; i++, j += 4) { const c = src[i] * 3; d[j] = pal[c]; d[j + 1] = pal[c + 1]; d[j + 2] = pal[c + 2]; d[j + 3] = 255; }
 		pctx.putImageData(img, 0, 0);
 		if (acostado) gctx.putImageData(img, 0, 0);
