@@ -254,6 +254,7 @@ const cartuchos = (() => {
 			const todo = botonesJoy | botonesToque | bm | pendientes;
 			pendientes = 0;
 			if (vcs) {   /* 1.83: anda un cartucho propio: SELECT (o mantener la pantalla) vuelve al menú, RESET arranca */
+				if (t - partidaT > 20000) guardarPartida();   /* 1.95: cada 20 segundos, por si se cierra */
 				if (todo & B.select) salirVcs();
 				else { let b = todo & (15 | B.fuego | B.reset); if (vcsReset > 0) { vcsReset--; b |= B.reset; } at.vcsCuadro(b); }
 			} else {
@@ -265,6 +266,9 @@ const cartuchos = (() => {
 					if (r && at.vcsCargar(at.wRom(), r.datos.length)) {
 						at.vcsVolante(r.nombre.includes('INDY') ? 1 : 0);
 						at.vcsCuadro(0);
+						vcsCual = ex; partidaT = t;   /* 1.95: si eligió seguir, la partida guardada */
+						const e = at.atSeguir() ? guardado.leer('partida:' + r.archivo, null) : null;
+						if (e) { try { const b = deBase64(e); new Uint8Array(mem.buffer, at.wRom(), b.length).set(b); at.vcsRecuperar(at.wRom(), b.length); } catch (_) {} }
 						vcs = true; vcsReset = 0; tamPantalla(200);
 					} else at.atSalirExtra();
 				}
@@ -341,7 +345,17 @@ const cartuchos = (() => {
 		if (h === altoAhora) return;
 		altoAhora = h; pantalla.height = grande.height = h; img = pctx.createImageData(160, h);
 	}
-	function salirVcs() { vcs = false; at.vcsCallar(); at.atSalirExtra(); tamPantalla(120); }
+	/* 1.95: la partida del que anda (todo el estado de la consola), para seguirla después */
+	let vcsCual = -1, partidaT = 0;
+	function guardarPartida() {
+		if (!vcs || !at || vcsCual < 0 || !roms[vcsCual]) return;
+		partidaT = performance.now();
+		const n = at.vcsGuardar(at.wRom(), 4096);
+		if (!n) return;
+		guardado.poner('partida:' + roms[vcsCual].archivo, aBase64(new Uint8Array(mem.buffer, at.wRom(), n).slice()));
+		at.atPonerGuardada(vcsCual, 1);
+	}
+	function salirVcs() { guardarPartida(); vcs = false; at.vcsCallar(); at.atSalirExtra(); tamPantalla(120); }
 	function pintar() {
 		if (vcs) {
 			const src = new Uint8Array(mem.buffer, at.vcsPixeles(), 160 * 200), pal = new Uint8Array(mem.buffer, at.vcsPaleta(), 128 * 3), d = img.data;
@@ -359,7 +373,7 @@ const cartuchos = (() => {
 		if (si === activo || !at) return;
 		activo = si;
 		if (si) { ultimo = 0; sobra = 0; requestAnimationFrame(cuadro); }
-		else { dedos.clear(); botonesJoy = 0; leerDedos(); sonido(); }
+		else { guardarPartida(); dedos.clear(); botonesJoy = 0; leerDedos(); sonido(); }
 		revisarAcostado();
 	}
 	pag.alCambiar.push(pg => ponerActivo(pg === 4 && !document.hidden));
@@ -382,7 +396,7 @@ const cartuchos = (() => {
 					try { const base = n.replace(/\.[^.]*$/, ''), tapa = (pr.p || {})[base + '.por']; roms.push({ nombre, archivo: n, datos: deBase64(pr.c[n]), portada: tapa ? deBase64(tapa) : null, foto: (pr.f || {})[base + '.jpg'] || null }); at.atPonerExtra(texto(nombre)); } catch (_) {}   /* 1.92: con su portada; 1.93: y su foto */
 				});
 				const fv = guardado.leer('favoritosAtari', []);   /* 1.93: las estrellitas */
-				roms.forEach((r, k) => { if (fv.includes(r.archivo)) at.atPonerFavorito(k, 1); });
+				roms.forEach((r, k) => { if (fv.includes(r.archivo)) at.atPonerFavorito(k, 1); if (guardado.leer('partida:' + r.archivo, null)) at.atPonerGuardada(k, 1); });
 				favVer = at.atFavVersion();
 				if (pr.l) at.atPonerLogo(texto(pr.l));
 				at.atPaso(0);
