@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+<defs>
+ <radialGradient id="bg" cx="40%" cy="30%" r="85%"><stop offset="0" stop-color="#ffe9f2"/><stop offset=".6" stop-color="#ffc9de"/><stop offset="1" stop-color="#f7a9c9"/></radialGradient>
+ <radialGradient id="cream" cx="45%" cy="35%" r="70%"><stop offset="0" stop-color="#fffaf2"/><stop offset=".7" stop-color="#fbeedb"/><stop offset="1" stop-color="#eed8bb"/></radialGradient>
+ <radialGradient id="caramel" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#e3b083"/><stop offset="1" stop-color="#b37a4c"/></radialGradient>
+ <radialGradient id="choco" cx="40%" cy="30%" r="80%"><stop offset="0" stop-color="#8e5a3a"/><stop offset="1" stop-color="#5e3622"/></radialGradient>
+ <radialGradient id="eye" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#5a3a30"/><stop offset=".55" stop-color="#2a1712"/><stop offset="1" stop-color="#120806"/></radialGradient>
+ <radialGradient id="blush" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ff8fb0" stop-opacity=".85"/><stop offset="1" stop-color="#ff8fb0" stop-opacity="0"/></radialGradient>
+ <linearGradient id="cup" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e9e4f2"/></linearGradient>
+ <radialGradient id="foam" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#f6e3c8"/><stop offset="1" stop-color="#c99566"/></radialGradient>
+</defs>
+<rect width="1024" height="1024" fill="url(#bg)"/>
+<g fill="#fff" opacity=".55"><circle cx="110" cy="140" r="16"/><circle cx="900" cy="120" r="12"/><circle cx="940" cy="380" r="9"/><circle cx="80" cy="520" r="10"/></g>
+<g fill="#fff"><path d="M180 230q6-34 12 0q34 6 0 12q-6 34-12 0q-34-6 0-12z"/><path d="M850 260q5-26 10 0q26 5 0 10q-5 26-10 0q-26-5 0-10z"/><path d="M800 120q4-20 8 0q20 4 0 8q-4 20-8 0q-20-4 0-8z"/></g>
+<!-- sombra -->
+<ellipse cx="470" cy="930" rx="360" ry="40" fill="#c7578e" opacity=".25"/>
+<!-- cuerpo / cabeza de Latte -->
+<g stroke="#4a3540" stroke-width="18" stroke-linejoin="round" stroke-linecap="round">
+ <path d="M110 640q-30-170 90-280q-10-70 60-90q50-90 170-80q60-60 140-20q130 10 200 120q90 90 70 240q-10 140-110 220q-90 60-250 60H260q-140-10-150-170z" fill="url(#cream)"/>
+ <!-- mancha caramelo izquierda con mechones -->
+ <path d="M200 360q-10-70 60-90q50-90 170-80q20 80-10 160q-40 110-110 230q-50 90-70 170q-120-30-130-150q-20-150 90-240z" fill="url(#caramel)" stroke="none"/>
+ <!-- mancha chocolate en la cabeza -->
+ <path d="M600 210q130 10 200 120q40 60 20 120q-90 40-170 0q-80-50-80-160q0-50 30-80z" fill="url(#choco)" stroke="none"/>
+ <!-- contorno encima -->
+ <path d="M110 640q-30-170 90-280q-10-70 60-90q50-90 170-80q60-60 140-20q130 10 200 120q90 90 70 240q-10 140-110 220q-90 60-250 60H260q-140-10-150-170z" fill="none"/>
+</g>
+<!-- textura de pelo -->
+<g fill="none" stroke-linecap="round">
+ <g stroke="#9a6a40" stroke-width="8" opacity=".55"><path d="M240 380q30-20 60 0"/><path d="M200 470q30-20 60 0"/><path d="M230 570q30-20 60 0"/><path d="M330 300q30-20 60 0"/><path d="M300 430q30-20 60 0"/></g>
+ <g stroke="#3e2214" stroke-width="8" opacity=".5"><path d="M660 280q30-16 56 4"/><path d="M700 360q30-16 56 4"/></g>
+ <g stroke="#e8d4b8" stroke-width="9" opacity=".8"><path d="M480 760q60 20 130 0"/><path d="M420 820q90 30 200 0"/></g>
+</g>
+<!-- orejitas -->
+<g stroke="#4a3540" stroke-width="16" stroke-linejoin="round">
+ <path d="M430 220q-60-60-20-120q70-10 90 60q-10 50-70 60z" fill="#c98b62"/>
+</g>
+<!-- gorrito de navidad -->
+<g stroke="#4a3540" stroke-width="16" stroke-linejoin="round">
+ <path d="M560 190q60-190 250-130q60 40 50 110l-80-50q-60 40-20 100z" fill="#ef5a6a"/>
+ <path d="M600 110q60-60 150-40" fill="none" stroke="#ff9aa4" stroke-width="14" stroke-linecap="round"/>
+ <path d="M530 200q120-80 300-30q20 30 0 60q-160-40-290 20q-30-20-10-50z" fill="#fff"/>
+ <circle cx="870" cy="180" r="42" fill="#fff"/>
+</g>
+<!-- ojo -->
+<g stroke="#4a3540" stroke-width="10">
+ <ellipse cx="700" cy="500" rx="62" ry="70" fill="url(#eye)"/>
+</g>
+<ellipse cx="718" cy="470" rx="24" ry="26" fill="#fff"/><circle cx="676" cy="530" r="11" fill="#fff" opacity=".85"/>
+<path d="M640 430q50-40 110-10" fill="none" stroke="#4a3540" stroke-width="10" stroke-linecap="round" opacity=".5"/>
+<!-- rubor -->
+<ellipse cx="790" cy="620" rx="80" ry="48" fill="url(#blush)"/>
+<!-- nariz y boca -->
+<g stroke="#4a3540" stroke-width="12" stroke-linecap="round" stroke-linejoin="round">
+ <path d="M880 580q30 6 26 34q-24 16-44 0q-4-28 18-34z" fill="#ff8fb0"/>
+ <path d="M884 628q-10 40-50 30M884 628q16 34 40 20" fill="none"/>
+</g>
+<!-- bigotes -->
+<g stroke="#4a3540" stroke-width="7" stroke-linecap="round" opacity=".7" fill="none"><path d="M910 600l90-30"/><path d="M915 620l95 0"/><path d="M910 640l85 34"/></g>
+<!-- patitas -->
+<g stroke="#4a3540" stroke-width="14">
+ <ellipse cx="360" cy="805" rx="70" ry="36" fill="#ffb6c8"/><ellipse cx="640" cy="805" rx="70" ry="36" fill="#ffb6c8"/>
+</g>
+<g stroke="#4a3540" stroke-width="8" stroke-linecap="round"><path d="M335 795v18M360 795v18M385 795v18M615 795v18M640 795v18M665 795v18"/></g>
+<!-- taza de café con leche detrás -->
+<g transform="translate(30 700) scale(.62)" stroke="#4a3540" stroke-width="14" stroke-linejoin="round">
+ <path d="M250 120q90 0 80 70q-10 60-90 50" fill="none"/>
+ <path d="M0 60h270l-24 250q-6 50-56 50H80q-50 0-56-50Z" fill="url(#cup)"/>
+ <ellipse cx="135" cy="60" rx="135" ry="40" fill="url(#foam)"/>
+ <path d="M135 92q-40-30-20-48q14-10 20 6q6-16 20-6q20 18-20 48z" fill="#fffaf0" stroke-width="8"/>
+ <path d="M40 140v120" stroke="#fff" stroke-width="18" stroke-linecap="round" opacity=".8"/>
+</g>
+<g transform="translate(48 618) scale(.62)" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round" opacity=".8"><path d="M40 40q-24-40 0-80"/><path d="M110 50q-24-40 0-80"/></g>
+<!-- brillo del pelaje -->
+<path d="M160 560q-10-80 30-150" fill="none" stroke="#fff" stroke-width="20" stroke-linecap="round" opacity=".55"/>
+<path d="M520 170q40-20 80-10" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" opacity=".6"/>
+</svg>
