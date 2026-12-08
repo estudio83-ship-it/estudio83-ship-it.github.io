@@ -49,7 +49,7 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:"Arial Rounded MT Bol
 #coins{border:2.5px solid #2b2025;margin-left:auto;background:#fff3b0;border-radius:16px;padding:6px 12px;font-weight:900;box-shadow:0 3px 0 #0002}
 #bar{z-index:500;position:absolute;bottom:max(6px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;gap:5px;background:#fff9;padding:5px;max-width:98vw;overflow-x:auto;border-radius:26px;box-shadow:0 5px 0 #0002}
 .btn{border:2.5px solid #2b2025!important;font:inherit;font-weight:900;background:#fff;border-radius:14px;padding:5px 6px;min-width:52px;font-size:10px;color:#4a2b3a;box-shadow:0 4px 0 #e7b8cf;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}
-.btn span{font-size:22px;line-height:1}
+.btn span{font-size:22px;line-height:1;height:28px;display:flex;align-items:center}
 .btn:active,.btn.press{transform:translateY(3px);box-shadow:0 1px 0 #e7b8cf}
 /* panels */
 .panel{z-index:600;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.9);width:min(640px,92vw);max-height:82vh;overflow:auto;background:#fff;border-radius:30px;padding:16px 18px;box-shadow:0 10px 0 #0003;opacity:0;pointer-events:none;transition:.2s;border:6px solid #ffc2df}
@@ -74,25 +74,32 @@ kbd{display:inline-block;background:#ffe6f2;border-radius:8px;padding:0 6px;font
 </style>
 </head>
 <body>
-<div id="game">
+<div id="defs"></div><div id="game">
  <div id="wall"></div><div id="wains"></div><div id="win"></div><div id="floor"></div>
  <div id="items"></div>
  <div id="latte"><div id="bubble"></div>
   <svg viewBox="0 0 150 110"><g class="bod">
-   <ellipse cx="75" cy="104" rx="58" ry="6" fill="#0002"/>
-   <ellipse cx="72" cy="66" rx="62" ry="40" fill="#fff4e3" stroke="#2b2025" stroke-width="4"/>
-   <path d="M40 34 Q20 40 14 66 Q14 88 40 100 Q52 80 58 56 Q56 36 40 34Z" fill="#b8865b"/>
-   <path d="M86 28 Q112 26 124 50 Q110 58 96 54 Q84 44 86 28Z" fill="#7a4a2e"/>
-   <ellipse cx="72" cy="66" rx="62" ry="40" fill="none" stroke="#2b2025" stroke-width="4"/>
-   <ellipse cx="114" cy="32" rx="13" ry="10" fill="#e9a77a" stroke="#2b2025" stroke-width="4"/>
-   <ellipse cx="62" cy="34" rx="11" ry="9" fill="#c98b62" stroke="#2b2025" stroke-width="4"/>
-   <g id="hat" style="display:none"><path d="M92 30 Q104 -6 132 4 Q140 10 138 22 L122 14 Q112 18 120 30Z" fill="#e8344e" stroke="#2b2025" stroke-width="3"/><rect x="88" y="24" width="38" height="11" rx="5.5" fill="#fff" stroke="#2b2025" stroke-width="3" transform="rotate(-12 107 30)"/><circle cx="139" cy="24" r="6" fill="#fff" stroke="#2b2025" stroke-width="3"/></g><g id="eyes"><circle cx="112" cy="58" r="8" fill="#2b1810"/><circle cx="115" cy="55" r="3" fill="#fff"/></g>
-   <path id="closed" d="M104 58 Q112 64 120 58" stroke="#2b1810" stroke-width="4" fill="none" stroke-linecap="round" style="display:none"/>
-   <ellipse cx="126" cy="72" rx="9" ry="6" fill="#ff9fb8" opacity=".7"/>
-   <path d="M132 70 q4 2 0 6" stroke="#2b2025" stroke-width="3" fill="#ff7aa2"/>
-   <path d="M130 80 q-6 6 -10 0" stroke="#2b2025" stroke-width="3" fill="none" stroke-linecap="round"/>
-   <ellipse cx="44" cy="104" rx="10" ry="5" fill="#ffb6c8" stroke="#2b2025" stroke-width="3"/>
-   <ellipse cx="102" cy="104" rx="10" ry="5" fill="#ffb6c8" stroke="#2b2025" stroke-width="3"/>
+   <ellipse cx="75" cy="105" rx="60" ry="6" fill="#2b202530"/>
+   <path d="M14 70Q8 50 22 38Q24 28 34 30Q44 20 60 24Q80 18 100 26Q124 28 134 50Q142 66 136 82Q130 100 104 104H38Q14 100 14 70Z" fill="#fff4e3" stroke="#2b2025" stroke-width="4" filter="url(#v)"/>
+   <path d="M22 38Q24 28 34 30Q44 20 60 24Q62 40 56 58Q50 80 38 100Q14 98 14 70Q8 50 22 38Z" fill="#c8956a"/>
+   <path d="M30 40Q38 36 44 42M24 56Q32 52 38 58M28 74Q36 70 40 78M44 30Q50 28 54 34" fill="none" stroke="#a87650" stroke-width="2.2" stroke-linecap="round"/>
+   <path d="M86 24Q104 18 118 30Q126 40 120 52Q108 58 96 54Q84 44 86 24Z" fill="#7a4a2e"/>
+   <path d="M94 30Q102 28 108 34M98 42Q104 40 110 46" fill="none" stroke="#5a341e" stroke-width="2" stroke-linecap="round"/>
+   <path d="M60 24Q64 14 72 20Q76 12 84 22" fill="#fff4e3" stroke="#2b2025" stroke-width="3" stroke-linejoin="round"/>
+   <path d="M14 70Q8 50 22 38Q24 28 34 30Q44 20 60 24Q80 18 100 26Q124 28 134 50Q142 66 136 82Q130 100 104 104H38Q14 100 14 70Z" fill="none" stroke="#2b2025" stroke-width="4"/>
+   <path d="M60 92Q80 100 104 94" fill="none" stroke="#e8d6bd" stroke-width="3" stroke-linecap="round"/>
+   <path d="M104 30Q108 14 122 20Q128 28 118 36Z" fill="#e9a77a" stroke="#2b2025" stroke-width="3.5" stroke-linejoin="round" filter="url(#v)"/><path d="M110 28Q114 20 120 24" fill="none" stroke="#ffc6a8" stroke-width="3" stroke-linecap="round"/>
+   <path d="M54 34Q52 20 66 22Q70 30 64 38Z" fill="#c98b62" stroke="#2b2025" stroke-width="3.5" stroke-linejoin="round"/>
+   <g id="hat" style="display:none"><path d="M92 30 Q104 -6 132 4 Q140 10 138 22 L122 14 Q112 18 120 30Z" fill="#e8344e" stroke="#2b2025" stroke-width="3" filter="url(#v)"/><rect x="88" y="24" width="38" height="11" rx="5.5" fill="#fff" stroke="#2b2025" stroke-width="3" transform="rotate(-12 107 30)"/><circle cx="139" cy="24" r="6" fill="#fff" stroke="#2b2025" stroke-width="3"/></g>
+   <g id="eyes"><circle cx="112" cy="58" r="8.5" fill="#2b1810"/><circle cx="115.5" cy="54.5" r="3.2" fill="#fff"/><circle cx="109" cy="61" r="1.5" fill="#fff" opacity=".8"/></g>
+   <path id="closed" d="M104 58 Q112 64 120 58" stroke="#2b2025" stroke-width="4" fill="none" stroke-linecap="round" style="display:none"/>
+   <ellipse cx="124" cy="72" rx="8" ry="5" fill="#ff9fb8" opacity=".75"/>
+   <path d="M131 68q5 1 4 5q-3 2-6 0z" fill="#ff7aa2" stroke="#2b2025" stroke-width="2.5" stroke-linejoin="round"/>
+   <path d="M132 76q-2 6-8 4M132 76q2 5 5 3" stroke="#2b2025" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+   <path d="M136 72L152 68M136 75L153 76M135 78L150 84" stroke="#2b2025" stroke-width="1.4" stroke-linecap="round" opacity=".7"/>
+   <ellipse cx="46" cy="104" rx="11" ry="5.5" fill="#ffb6c8" stroke="#2b2025" stroke-width="3"/><path d="M41 103v3M46 103v3M51 103v3" stroke="#2b2025" stroke-width="1.4"/>
+   <ellipse cx="102" cy="104" rx="11" ry="5.5" fill="#ffb6c8" stroke="#2b2025" stroke-width="3"/><path d="M97 103v3M102 103v3M107 103v3" stroke="#2b2025" stroke-width="1.4"/>
+   <path d="M26 50Q22 62 26 74" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" opacity=".6"/>
   </g></svg>
  </div>
  <div id="top">
@@ -151,9 +158,9 @@ const MOOD={alegria:["🥳","¡Wheek! Latte está feliz y esperando algo rico"],
 const SOUNDS={wheek:["Wheek (silbido)","alegria"],purr_low:["Ronroneo grave","calma"],purr_high:["Ronroneo cortado","molestia"],chut:["Chut / cloqueo","social"],rumble:["Rumble","cortejo"],chatter:["Castañeteo","molestia"],whine:["Quejido","molestia"],squeal:["Chillido","miedo"],chirp:["Chirrido","miedo"]};
 
 // ======== ESTADO ========
-const def={st:{food:70,water:70,fun:70,clean:80,energy:80},coins:30,own:{},room:[{e:"🏠",x:.75,y:.78},{e:"🌾",x:.18,y:.8},{e:"🧃",x:.3,y:.72},{e:"🕳️",x:.55,y:.82},{e:"🪴",x:.92,y:.6},{e:"📺",x:.42,y:.58},{e:"🧊",x:.08,y:.66},{e:"🛏️",x:.9,y:.8},{e:"📦",x:.62,y:.68},{e:"📚",x:.24,y:.56},{e:"📓",x:.7,y:.83},{e:"🧸",x:.36,y:.83},{e:"🛋️",x:.06,y:.84}],wall:"#ffd6e8",floor:"#e8c39e",mem:[],last:Date.now(),sleep:false};
+const def={st:{food:70,water:70,fun:70,clean:80,energy:80},coins:30,own:{},room:[{e:"🏠",x:.75,y:.78},{e:"🌾",x:.18,y:.8},{e:"🧃",x:.3,y:.72},{e:"🕳️",x:.55,y:.82},{e:"🪴",x:.92,y:.6},{e:"📺",x:.42,y:.58},{e:"🧊",x:.08,y:.66},{e:"🛏️",x:.9,y:.8},{e:"📦",x:.62,y:.68},{e:"📚",x:.24,y:.56},{e:"📓",x:.7,y:.83},{e:"🧸",x:.36,y:.83},{e:"🛋️",x:.06,y:.84},{e:"🖼️",x:.66,y:.36},{e:"⭐",x:.86,y:.26}],wall:"radial-gradient(#fff 3px,transparent 4px) 0 0/30px 30px,#ffd0e6",floor:"#e8c39e",mem:[],last:Date.now(),sleep:false};
 let S=Object.assign({},def,JSON.parse(localStorage.latteWorld||"{}"));
-["🏠","🌾","🧃","🕳️","🪴","🛏️","🥣","📦","🧊","📺","🛋️","📚","📓","🧸","#ffd6e8","#cdeaff","#e8c39e"].forEach(k=>S.own[k]=1);
+["🏠","🌾","🧃","🕳️","🪴","🛏️","🥣","📦","🧊","📺","🛋️","📚","📓","🧸","🖼️","⭐","radial-gradient(#fff 3px,transparent 4px) 0 0/30px 30px,#ffd0e6","#ffd6e8","#cdeaff","#e8c39e"].forEach(k=>S.own[k]=1);
 const save=()=>{S.last=Date.now();localStorage.latteWorld=JSON.stringify(S)};
 // el tiempo pasa aunque la app esté cerrada (suave)
 (()=>{const h=Math.min(12,(Date.now()-S.last)/36e5);for(const k in S.st)S.st[k]=Math.max(15,S.st[k]-h*4)})();
@@ -365,6 +372,9 @@ L.addEventListener("dblclick",()=>{S.hat=!S.hat;hat.style.display=S.hat?"":"none
 showMis();spawnPel();spawnPel();
 
 // ======== INICIO ========
+document.getElementById("defs").innerHTML=DEFS;
+$$("#bar .btn").forEach(b=>{const ic=ICONS[b.dataset.a];if(ic)b.querySelector("span").innerHTML=svgOf(ic,"26px")});
+
 drawRoom();placeLatte();stats();if(S.sleep)setSleep(true);
 setTimeout(()=>{say("¡Wheek! Soy Latte 🐹");},600);
 addEventListener("resize",drawRoom);
