@@ -2,13 +2,13 @@
    Estilo: contorno oscuro grueso, color plano pastel con volumen (sombra interna abajo-derecha, brillo arriba-izquierda),
    texturas de material (madera, tela, mimbre, cartón, heno) y muchos detalles chiquitos. Todo dibujado a mano en SVG. */
 const {ART,FOODART,svgOf,WINDOW,ICONS,DEFS}=(()=>{
-const O = "#2b2025";
+const O = "#4a3540";
 const V = ' filter="url(#v)"';
 const P = (d, f, w = 3, fx = 1) => `<path d="${d}" fill="${f}" stroke="${O}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"${fx && f !== "none" && w ? V : ""}/>`;
 const R = (x, y, w, h, f, rx = 4, sw = 3, fx = 1) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${f}" stroke="${O}" stroke-width="${sw}"${fx && sw ? V : ""}/>`;
 const E = (cx, cy, rx, ry, f, sw = 3, fx = 1) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${f}" stroke="${O}" stroke-width="${sw}"${fx && sw ? V : ""}/>`;
 const C = (cx, cy, r, f, sw = 3, fx = 1) => E(cx, cy, r, r, f, sw, fx);
-const L = (d, w = 2.5, c = O, op = 1) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" opacity="${op}"/>`;
+const L = (d, w = 2.5, c = O, op = (c === O && w <= 2.5) ? .38 : 1) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" opacity="${op}"/>`;
 const H = (d, w = 3.5) => L(d, w, "#fff", .75);                 // brillo
 const D = (d, c = "#fff", w = 1.8) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-dasharray="4 3" stroke-linecap="round" opacity=".85"/>`; // costura
 const SH = (cx, cy, rx) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${Math.max(4, rx * .13)}" fill="#2b202530"/>`;
@@ -26,13 +26,13 @@ const BOOK = (x, y, w, h, c, a = 0) => `<g transform="rotate(${a} ${x + w / 2} $
 /* ---------- DEFS (filtro de volumen + texturas) ---------- */
 const DEFS = `<svg width="0" height="0" style="position:absolute"><defs>
 <filter id="v" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
- <feMorphology in="SourceAlpha" operator="erode" radius="1.6" result="in"/>
- <feOffset in="in" dx="-4" dy="-5" result="o1"/><feComposite in="in" in2="o1" operator="out" result="e1"/><feGaussianBlur in="e1" stdDeviation="1.6" result="b1"/>
- <feFlood flood-color="#4a2034" flood-opacity=".2"/><feComposite in2="b1" operator="in" result="sh"/>
- <feOffset in="in" dx="3" dy="3.5" result="o2"/><feComposite in="in" in2="o2" operator="out" result="e2"/><feGaussianBlur in="e2" stdDeviation="1" result="b2"/>
- <feFlood flood-color="#fff" flood-opacity=".5"/><feComposite in2="b2" operator="in" result="hl"/>
- <feComposite in="sh" in2="in" operator="in" result="sh2"/><feComposite in="hl" in2="in" operator="in" result="hl2"/>
- <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="sh2"/><feMergeNode in="hl2"/></feMerge>
+ <feMorphology in="SourceAlpha" operator="erode" radius="1.4" result="in"/>
+ <feOffset in="in" dx="-6" dy="-7" result="o1"/><feComposite in="in" in2="o1" operator="out" result="e1"/><feGaussianBlur in="e1" stdDeviation=".5" result="b1"/>
+ <feColorMatrix in="SourceGraphic" type="matrix" values=".8 0 0 0 0  0 .76 0 0 0  0 0 .8 0 0  0 0 0 1 0" result="dark"/>
+ <feComposite in="dark" in2="b1" operator="in" result="sh"/>
+ <feOffset in="in" dx="2.2" dy="2.6" result="o2"/><feComposite in="in" in2="o2" operator="out" result="e2"/><feGaussianBlur in="e2" stdDeviation=".35" result="b2"/>
+ <feFlood flood-color="#fff" flood-opacity=".6"/><feComposite in2="b2" operator="in" result="hl"/>
+ <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="sh"/><feMergeNode in="hl"/></feMerge>
 </filter>
 <pattern id="wood" width="60" height="18" patternUnits="userSpaceOnUse"><rect width="60" height="18" fill="#d6a574"/><path d="M0 6Q15 3 30 6T60 6M0 13Q20 11 34 14T60 12" fill="none" stroke="#b8845299" stroke-width="1.5"/><ellipse cx="44" cy="9" rx="4" ry="1.6" fill="none" stroke="#b8845299" stroke-width="1.2"/></pattern>
 <pattern id="woodL" width="60" height="18" patternUnits="userSpaceOnUse"><rect width="60" height="18" fill="#ecd3b0"/><path d="M0 6Q15 3 30 6T60 6M0 13Q20 11 34 14T60 12" fill="none" stroke="#cfae8599" stroke-width="1.4"/></pattern>
@@ -461,6 +461,15 @@ const ICONS = {
  trick: ART["⭐"], hide: ART["📦"], help: [80, 56, P("M14 10H66Q80 10 78 34Q76 54 62 50L52 40H28L18 50Q4 54 2 34Q0 10 14 10Z", "#d7dbe2") + R(14, 20, 6, 16, O, 1, 0, 0) + R(9, 25, 16, 6, O, 1, 0, 0) + C(58, 22, 3.5, "#7fc6ff", 1.5) + C(66, 30, 3.5, "#ff6f91", 1.5) + C(50, 30, 3.5, "#ffd3e4", 1.5) + C(58, 38, 3.5, "#8fdc74", 1.5)],
 };
 
+const hx = c => { let r = parseInt(c.slice(1, 3), 16) / 255, g = parseInt(c.slice(3, 5), 16) / 255, b = parseInt(c.slice(5, 7), 16) / 255;
+ const mx = Math.max(r, g, b), mn = Math.min(r, g, b); let hh = 0, s = 0, l = (mx + mn) / 2;
+ if (mx !== mn) { const d = mx - mn; s = l > .5 ? d / (2 - mx - mn) : d / (mx + mn); hh = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; hh /= 6; }
+ s *= .7; l = l + (.84 - l) * .18;
+ const f = n => { const k = (n + hh * 12) % 12, a = s * Math.min(l, 1 - l); return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, "0"); };
+ return "#" + f(0) + f(8) + f(4); };
+const soft = str => str.replace(/#[0-9a-fA-F]{6}(?![0-9a-fA-F])/g, c => c.toLowerCase() === O ? c : hx(c));
+const thin = (str, k) => k === 1 ? str : str.replace(/stroke-width="([\d.]+)"/g, (m, w) => `stroke-width="${(+w * k).toFixed(2)}"`);
+for (const T of [null]) { }
 const svgOf = (a, h) => a ? `<svg viewBox="-8 -14 ${a[0] + 16} ${a[1] + 20}" style="height:${h};overflow:visible">${a[2]}</svg>` : "";
 
 /* ventana de la pared: marco de madera clara, cortinas con lazo, maceta en el alféizar */
@@ -476,5 +485,7 @@ const WINDOW = `<svg viewBox="0 0 220 210" style="width:100%;height:100%;overflo
  ${R(40, 156, 26, 16, "#fff3dc", 4, 2.5)}${C(53, 150, 7, "#ff8fb8", 2.5)}
 </svg>`;
 
-return { ART, FOODART, svgOf, WINDOW, ICONS, DEFS };
+for (const set of [ART, FOODART, ICONS]) for (const k in set) { const a = set[k]; if (a.soft) continue; a[2] = thin(soft(a[2]), a[1] >= 110 ? .78 : a[1] >= 85 ? .9 : 1); a.soft = 1; }
+const DEFS2 = soft(DEFS), WINDOW2 = thin(soft(WINDOW), .8);
+return { ART, FOODART, svgOf, WINDOW: WINDOW2, ICONS, DEFS: DEFS2 };
 })();
