@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cuyo">
+<meta name="theme-color" content="#c8743a">
+<link rel="manifest" href="manifest.json">
+<title>Cuyo Escucha</title>
+<style>
+:root{--bg:#fff7ec;--ink:#3b2a1e;--acc:#c8743a;--card:#fff;--mut:#8a7666}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,system-ui,sans-serif;background:var(--bg);color:var(--ink);padding:env(safe-area-inset-top) 16px 40px}
+h1{font-size:24px;margin:16px 0 4px}p.sub{color:var(--mut);margin:0 0 16px;font-size:14px}
+button{font:inherit;border:0;border-radius:14px;padding:14px 18px;background:var(--acc);color:#fff;font-weight:600}
+button.sec{background:#efe2d3;color:var(--ink)}
+#mic{width:100%;font-size:18px}
+canvas{width:100%;height:70px;background:var(--card);border-radius:14px;margin:12px 0;display:block}
+.card{background:var(--card);border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 1px 3px #0001}
+#now .emo{font-size:44px}#now .grp{font-size:22px;font-weight:700}#now .snd{color:var(--mut)}
+.bar{height:8px;background:#efe2d3;border-radius:4px;overflow:hidden;margin:4px 0 10px}.bar i{display:block;height:100%;background:var(--acc)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.chips button{padding:8px 10px;font-size:13px;background:#efe2d3;color:var(--ink);border-radius:10px}
+.log div{padding:8px 0;border-bottom:1px solid #f1e6da;font-size:14px}.log small{color:var(--mut)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.g{padding:10px;border-radius:12px;background:#faf1e6;font-size:13px}.g b{font-size:15px}
+.note{font-size:12px;color:var(--mut)}
+</style>
+</head>
+<body>
+<h1>🐹 Cuyo Escucha</h1>
+<p class="sub">Escucha a tu cobayo, interpreta sus sonidos y aprende con tus correcciones.</p>
+<button id="mic">🎙️ Empezar a escuchar</button>
+<canvas id="cv"></canvas>
+<div id="now" class="card" style="display:none"></div>
+<div class="card"><b>Estado de ánimo reciente</b><div id="mood"></div></div>
+<div class="card"><b>Historial</b><div class="log" id="log"><small>Todavía no escuché nada.</small></div></div>
+<div class="card"><b>Lo que aprendí</b><div id="learn" class="note"></div>
+<div class="chips"><button class="sec" id="exp">Exportar</button><button class="sec" id="imp">Importar</button><button class="sec" id="rst">Borrar aprendizaje</button></div>
+<input type="file" id="file" accept=".json" hidden></div>
+<div class="card"><b>Guía de sonidos</b><div class="grid" id="guide"></div></div>
+<p class="note">Es una interpretación orientativa basada en la etología de los cobayos, no un diagnóstico. Si notás chillidos de dolor repetidos, cambios en la comida o en la caca, consultá al veterinario.</p>
+
+<script>
+// ---------- Conocimiento base ----------
+const GROUPS={
+ alegria:{n:"Alegría / Expectativa",e:"🥳",c:"#e2a13a"},
+ calma:{n:"Contento / Relajado",e:"😌",c:"#6aa66a"},
+ social:{n:"Curioso / Comunicándose",e:"💬",c:"#4f8fc0"},
+ molestia:{n:"Molesto / Advertencia",e:"😠",c:"#c9573b"},
+ miedo:{n:"Miedo / Dolor",e:"😱",c:"#8b3b8f"},
+ cortejo:{n:"Dominancia / Cortejo",e:"💪",c:"#a0522d"}
+};
+const SOUNDS={
+ wheek:{n:"Wheek (silbido)",g:"alegria",d:"Silbido agudo y largo. Suele pedir comida o anunciar que te escuchó llegar."},
+ purr_low:{n:"Ronroneo grave",g:"calma",d:"Vibración grave y continua: está cómodo, disfruta las caricias."},
+ purr_high:{n:"Ronroneo corto y agudo",g:"molestia",d:"Ronroneo cortado que sube de tono: algo le molesta."},
+ chut:{n:"Chut / cloqueo",g:"social",d:"Sonidos cortos y suaves mientras explora. Está tranquilo y curioso."},
+ rumble:{n:"Rumble (retumbo)",g:"cortejo",d:"Grave y vibrante, a menudo con contoneo: dominancia o cortejo."},
+ chatter:{n:"Castañeteo de dientes",g:"molestia",d:"Clics rápidos y secos. Advertencia: ¡alejate!"},
+ whine:{n:"Quejido",g:"molestia",d:"Gemido medio, insistente: le desagrada algo."},
+ squeal:{n:"Chillido",g:"miedo",d:"Muy agudo y fuerte: miedo, dolor o susto. Revisalo."},
+ chirp:{n:"Chirrido (pájaro)",g:"miedo",d:"Pío repetido tipo pájaro, raro. Puede indicar estrés; observalo."}
+};
+const FKEYS=["dur","pitch","slope","cent","pulse","loud","voiced"];
+
+// ---------- Memoria (aprendizaje) ----------
+let mem=JSON.parse(localStorage.cuyoMem||"[]");   // [{f:{},s:"wheek"}]
+let hist=JSON.parse(localStorage.cuyoHist||"[]");
+const save=()=>{localStorage.cuyoMem=JSON.stringify(mem);localStorage.cuyoHist=JSON.stringify(hist.slice(-200))};
+
+// ---------- Clasificación ----------
+function heuristic(f){
+ const s={};for(const k in SOUNDS)s[k]=0.05;
+ const {dur,pitch,slope,cent,pulse,voiced,loud}=f;
+ if(voiced>.5&&pitch>700&&dur>.25) s.wheek+=1+ (slope>0?.3:0);
+ if(voiced>.5&&pitch>1200&&loud>.25&&dur>.15) s.squeal+=1.1;
+ if(pitch<450&&dur>.4&&pulse>15) s.purr_low+=1;
+ if(pitch<600&&dur<.45&&dur>.12&&slope>0&&pulse>12) s.purr_high+=.9;
+ if(dur<.18&&cent<2500&&loud<.25) s.chut+=1;
+ if(pitch<350&&dur>.5&&pulse>20) s.rumble+=.9;
+ if(cent>3000&&pulse>10&&voiced<.4) s.chatter+=1;
+ if(voiced>.5&&pitch>400&&pitch<900&&dur>.3) s.whine+=.8;
+ if(voiced>.6&&pitch>1500&&dur<.3) s.chirp+=.7;
+ return s;
+}
+function norm(f){return [f.dur/1.5,f.pitch/2000,f.slope/2000,f.cent/6000,f.pulse/40,f.loud,f.voiced]}
+function knn(f){
+ if(mem.length<1)return null;
+ const v=norm(f),d=mem.map(m=>{const w=norm(m.f);return{s:m.s,d:Math.hypot(...v.map((x,i)=>x-w[i]))}}).sort((a,b)=>a.d-b.d).slice(0,5);
+ const s={};d.forEach(x=>s[x.s]=(s[x.s]||0)+1/(x.d+.05));return {s,best:d[0].d};
+}
+function classify(f){
+ const h=heuristic(f),k=knn(f),tot={};
+ // cuanto más cerca y más ejemplos, más confía en lo aprendido
+ const wk=k?Math.min(3,mem.length/5)*Math.exp(-k.best*4):0;
+ for(const key in SOUNDS){tot[key]=h[key]+(k&&k.s[key]?wk*k.s[key]/Object.values(k.s).reduce((a,b)=>a+b):0)}
+ const sum=Object.values(tot).reduce((a,b)=>a+b);
+ return Object.entries(tot).map(([s,v])=>({s,p:v/sum})).sort((a,b)=>b.p-a.p);
+}
+
+// ---------- Audio ----------
+let ctx,an,buf,fbuf,sr,noise=.01,ev=null,raf;
+const cv=document.getElementById("cv"),g=cv.getContext("2d");
+document.getElementById("mic").onclick=async e=>{
+ if(ctx){ctx.close();ctx=null;cancelAnimationFrame(raf);e.target.textContent="🎙️ Empezar a escuchar";return}
+ try{const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+ ctx=new (window.AudioContext||window.webkitAudioContext)();sr=ctx.sampleRate;
+ an=ctx.createAnalyser();an.fftSize=2048;ctx.createMediaStreamSource(st).connect(an);
+ buf=new Float32Array(an.fftSize);fbuf=new Float32Array(an.frequencyBinCount);
+ e.target.textContent="⏹️ Dejar de escuchar";loop();}catch(err){alert("Necesito permiso del micrófono: "+err.message)}
+};
+function pitchOf(b){ // autocorrelación simple
+ let best=0,bl=-1;const min=Math.floor(sr/3000),max=Math.floor(sr/150);
+ for(let l=min;l<max;l++){let c=0;for(let i=0;i<b.length-l;i+=2)c+=b[i]*b[i+l];if(c>best){best=c;bl=l}}
+ let e0=0;for(let i=0;i<b.length;i+=2)e0+=b[i]*b[i];
+ return {f:bl>0?sr/bl:0,v:e0?best/e0:0};
+}
+function loop(){
+ raf=requestAnimationFrame(loop);an.getFloatTimeDomainData(buf);
+ let rms=0;for(const x of buf)rms+=x*x;rms=Math.sqrt(rms/buf.length);
+ draw(rms);
+ const on=rms>Math.max(.012,noise*3);
+ if(!ev&&on)ev={t0:performance.now(),fr:[],quiet:0};
+ if(ev){
+  an.getFloatFrequencyData(fbuf);let num=0,den=0;
+  for(let i=0;i<fbuf.length;i++){const m=Math.pow(10,fbuf[i]/20);num+=m*i*sr/an.fftSize;den+=m}
+  const p=pitchOf(buf);ev.fr.push({rms,cent:den?num/den:0,f:p.f,v:p.v});
+  ev.quiet=on?0:ev.quiet+1;
+  if(ev.quiet>12||ev.fr.length>180){finish(ev);ev=null}
+ }else noise=noise*.98+rms*.02;
+}
+function finish(ev){
+ const fr=ev.fr.slice(0,ev.fr.length-ev.quiet);if(fr.length<3)return;
+ const dur=fr.length/60,vo=fr.filter(x=>x.v>.5);
+ const pitch=vo.length?vo.reduce((a,x)=>a+x.f,0)/vo.length:fr.reduce((a,x)=>a+x.f,0)/fr.length;
+ const half=Math.floor(vo.length/2),slope=vo.length>4?(avg(vo.slice(half).map(x=>x.f))-avg(vo.slice(0,half).map(x=>x.f)))/dur:0;
+ // pulsos: cruces de la envolvente sobre su media
+ const r=fr.map(x=>x.rms),m=avg(r);let cr=0;for(let i=1;i<r.length;i++)if((r[i]-m)*(r[i-1]-m)<0)cr++;
+ const f={dur:+dur.toFixed(2),pitch:Math.round(pitch),slope:Math.round(slope),cent:Math.round(avg(fr.map(x=>x.cent))),pulse:+(cr/2/dur).toFixed(1),loud:+Math.min(1,Math.max(...r)*4).toFixed(2),voiced:+(vo.length/fr.length).toFixed(2)};
+ show(f,classify(f));
+}
+const avg=a=>a.reduce((x,y)=>x+y,0)/(a.length||1);
+function draw(rms){const w=cv.width=cv.clientWidth*2,h=cv.height=140;g.fillStyle="#c8743a";g.beginPath();
+ for(let i=0;i<buf.length;i+=8){const x=i/buf.length*w,y=h/2+buf[i]*h*2;i?g.lineTo(x,y):g.moveTo(x,y)}g.strokeStyle="#c8743a";g.lineWidth=3;g.stroke()}
+
+// ---------- UI ----------
+function show(f,res){
+ const top=res[0],S=SOUNDS[top.s],G=GROUPS[S.g];
+ const item={t:Date.now(),f,s:top.s,p:top.p};hist.push(item);save();
+ const el=document.getElementById("now");el.style.display="block";
+ el.innerHTML=`<div class="emo">${G.e}</div><div class="grp" style="color:${G.c}">${G.n}</div>
+ <div class="snd">${S.n} · ${Math.round(top.p*100)}% seguro</div><p>${S.d}</p>
+ ${res.slice(1,3).map(r=>`<small>También podría ser: ${SOUNDS[r.s].n} (${Math.round(r.p*100)}%)</small><br>`).join("")}
+ <p style="margin-top:12px"><b>¿Acerté?</b> Tocá lo que realmente era y aprendo:</p>
+ <div class="chips">${Object.keys(SOUNDS).map(k=>`<button data-k="${k}">${GROUPS[SOUNDS[k].g].e} ${SOUNDS[k].n}</button>`).join("")}<button data-k="__no">🚫 No era el cuyo</button></div>`;
+ el.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{
+  const k=b.dataset.k;if(k!=="__no"){mem.push({f,s:k});item.s=k;item.p=1}else hist.splice(hist.indexOf(item),1);
+  save();render();el.innerHTML=`<div class="grp">¡Gracias! 🧠</div><p>Ya llevo ${mem.length} ejemplos aprendidos de tu cuyo.</p>`;});
+ render();
+}
+function render(){
+ const L=document.getElementById("log");
+ L.innerHTML=hist.slice(-15).reverse().map(h=>{const S=SOUNDS[h.s];return`<div>${GROUPS[S.g].e} <b>${S.n}</b> <small>· ${new Date(h.t).toLocaleTimeString()} · ${h.f.dur}s · ${h.f.pitch}Hz</small></div>`}).join("")||"<small>Todavía no escuché nada.</small>";
+ const recent=hist.filter(h=>Date.now()-h.t<3600e3),cnt={};recent.forEach(h=>{const gk=SOUNDS[h.s].g;cnt[gk]=(cnt[gk]||0)+1});
+ document.getElementById("mood").innerHTML=recent.length?Object.entries(GROUPS).map(([k,G])=>{const p=(cnt[k]||0)/recent.length;return`<small>${G.e} ${G.n} ${Math.round(p*100)}%</small><div class="bar"><i style="width:${p*100}%;background:${G.c}"></i></div>`}).join(""):"<small>Sin sonidos en la última hora.</small>";
+ const lc={};mem.forEach(m=>lc[m.s]=(lc[m.s]||0)+1);
+ document.getElementById("learn").innerHTML=mem.length?Object.entries(lc).map(([k,n])=>`${SOUNDS[k].n}: ${n}`).join(" · "):"Todavía nada. Cada vez que me corregís, aprendo cómo suena <i>tu</i> cuyo.";
+}
+document.getElementById("guide").innerHTML=Object.values(SOUNDS).map(S=>`<div class="g">${GROUPS[S.g].e} <b>${S.n}</b><br>${S.d}</div>`).join("");
+document.getElementById("exp").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(mem)],{type:"application/json"}));a.download="cuyo-aprendizaje.json";a.click()};
+document.getElementById("imp").onclick=()=>document.getElementById("file").click();
+document.getElementById("file").onchange=e=>e.target.files[0].text().then(t=>{mem=mem.concat(JSON.parse(t));save();render()});
+document.getElementById("rst").onclick=()=>{if(confirm("¿Borrar todo lo aprendido?")){mem=[];save();render()}};
+render();
+</script>
+</body>
+</html>
