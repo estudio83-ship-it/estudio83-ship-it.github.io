@@ -294,7 +294,51 @@ const pagina1 = (() => {
 		const b = a.cloneNode(); b.style.filter = bandaN.style.filter; b.style.opacity = 0; z.appendChild(b);
 		flechas.push([a, b]);
 	}
-	const msg = div(todo, 10, 26 + 260 + 48, 240, 32, 'color:#777;font-size:12px;text-align:center;line-height:16px;pointer-events:none');
+	const msg = div(todo, 10, 26 + 260 + 48, 240, 32, 'color:#777;font-size:12px;text-align:center;line-height:16px;pointer-events:none;display:none');
+	/* 2.38: como en el iPod, la franja negra de abajo con una fila de puntos: el día, la temperatura y la hora, quietos y
+	   centrados. Un aviso (conectando…) ocupa la fila mientras dura, con los tres puntitos titilando como en una PC */
+	const ALTO_FILA = 26, PF = 2;
+	const fila = lienzo(320, ALTO_FILA, p, 0, S.H - ALTO_FILA);
+	fila.style.pointerEvents = 'none';
+	const DIAS = ['DOMINGO', 'LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'SABADO'];
+	const limpia = t => t.replace(/\u00b0/g, '\x7f').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+	let filaAntes = '';
+	function pintarFila() {
+		const d = new Date(), k = window.climaActual ? window.climaActual() : null;
+		const h = d.getHours() % 12 || 12, hora = h + ':' + String(d.getMinutes()).padStart(2, '0') + (d.getHours() < 12 ? ' AM' : ' PM');
+		let texto = limpia(DIAS[d.getDay()] + ' ' + d.getDate() + '  ' + (k ? Math.round(k.temp) : '--') + '\u00b0   ' + hora);
+		let estado = (radio.msg || '').trim();
+		if (estado) {
+			let pts = false;
+			while (estado.endsWith('…') || estado.endsWith('.')) { pts = true; estado = estado.slice(0, -1); }
+			if (pts) { const n = Math.floor(Date.now() / 400) % 4; estado += '...'.slice(0, n) + '   '.slice(0, 3 - n); }
+			texto = limpia(estado);
+		}
+		if (texto === filaAntes) return;
+		filaAntes = texto;
+		const ctx = fila.ctx, W = 320, P = Math.max(1.1, Math.min(PF, (W - 12) / (texto.length * 6))), punto = P * 0.75;
+		const cols = Math.ceil(W / P) + 1, vis = Math.floor((W - 1.5) / P) + 1, x0 = Math.floor((vis - (texto.length * 6 - 1)) / 2);
+		const ox = (P - punto) / 2, oy = Math.round((ALTO_FILA - 7 * P) / 2), hh = punto / 1.5;
+		ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, ALTO_FILA);
+		for (let capa = 0; capa < 3; capa++) {   /* los apagados, el halo y los prendidos */
+			ctx.fillStyle = capa === 0 ? 'rgba(255,255,255,.06)' : capa === 1 ? 'rgba(255,255,242,.16)' : 'rgb(246,246,240)';
+			for (let c = 0; c < cols; c++) {
+				const dd = c - x0;
+				let ch = 32, kk = 5;
+				if (dd >= 0 && Math.floor(dd / 6) < texto.length && dd % 6 !== 5) { ch = texto.charCodeAt(Math.floor(dd / 6)); kk = dd % 6; }
+				if (ch < 0x20 || ch > 0x7f) ch = 32;
+				for (let y = 0; y < 7; y++) {
+					const on = kk < 5 && (PIX[ch - 0x20][kk] >> y & 1);
+					if (capa === 0 ? on : !on) continue;
+					const px = ox + c * P, py = oy + y * P;
+					if (capa === 1) { ctx.beginPath(); ctx.arc(px + punto / 2, py + punto / 2, 1.65 * hh, 0, 2 * Math.PI); ctx.fill(); }
+					else ctx.fillRect(px, py, punto, punto);
+				}
+			}
+		}
+	}
+	pintarFila();
+	setInterval(pintarFila, 400);
 	/* el botón del centro: tocar = prender/apagar; mantener = sleep */
 	const centro = div(todo, 85, 26 + 85, 90, 90, 'border-radius:45px');
 	let armado = 0, t1 = 0;
@@ -364,7 +408,7 @@ const pagina1 = (() => {
 		pintarLed();
 	}
 	noche.alCambiar.push(aplicarNoche);
-	radio.alCambiar.push(() => { pintarLed(); msg.textContent = radio.msg; });
+	radio.alCambiar.push(() => { pintarLed(); msg.textContent = radio.msg; pintarFila(); });
 	let ultimo = '';
 	return {
 		mostrar() {
