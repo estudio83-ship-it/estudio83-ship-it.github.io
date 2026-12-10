@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Radio para iPod · Estudio83</title>
-<meta name="description" content="La Radio B&amp;O como app para iPod touch y iPhone con iOS 6 y jailbreak. Versión 2.49.">
+<meta name="description" content="La Radio B&amp;O como app para iPod touch y iPhone con iOS 6 y jailbreak. Versión 2.50.">
 <meta name="theme-color" content="#0e0e0e">
 <style>
   :root{--bg:#0e0e0e;--card:#171717;--line:#262626;--ink:#f2f2ef;--mute:#8d8d88;--acc:#e2261c}
@@ -53,10 +53,10 @@
 <main>
   <h1>Radio para iPod</h1>
   <p class="bajada">La Radio B&amp;O como app de verdad para iPod touch 4 y iPhone 4S con iOS 6 y jailbreak: el disco, el tocadiscos con su display de puntos, los relojes y la consola de bolsillo.</p>
-  <span class="version">VERSIÓN 2.49</span>
+  <span class="version">VERSIÓN 2.50</span>
   <div class="botones">
-    <a class="boton principal" href="RadioBO-2.49.deb" download data-goatcounter-click="radio-ipod-deb"><b>Bajar RadioBO-2.49.deb</b><span>Recomendado · se instala con OpenSSH o Cydia</span></a>
-    <a class="boton" href="RadioBO-2.49.ipa" download data-goatcounter-click="radio-ipod-ipa"><b>Bajar RadioBO-2.49.ipa</b><span>Alternativa · necesita AppSync</span></a>
+    <a class="boton principal" href="RadioBO-2.50.deb" download data-goatcounter-click="radio-ipod-deb"><b>Bajar RadioBO-2.50.deb</b><span>Recomendado · se instala con OpenSSH o Cydia</span></a>
+    <a class="boton" href="RadioBO-2.50.ipa" download data-goatcounter-click="radio-ipod-ipa"><b>Bajar RadioBO-2.50.ipa</b><span>Alternativa · necesita AppSync</span></a>
     <a class="boton" href="../radio-android/" data-goatcounter-click="radio-android"><b>App para Android</b><span>Se abre en Chrome y se instala desde el menú</span></a>
     <a class="boton" href="../i/" data-goatcounter-click="radio-ipod-web"><b>Versión web</b><span>La de antes, sin instalar nada</span></a>
   </div>
@@ -70,6 +70,7 @@
 
   <h2>LO NUEVO</h2>
   <ul class="nuevo">
+<li>2.50: la Atari en la tele, con un efecto suave de tele analógica (líneas, bordes más oscuros y el borroneo de la señal).</li>
 <li>2.49: la Atari es un equipo entero (tele con estática y su ruido, que sintoniza al tocar, y abajo el cuerpo de plástico con parlantes, SELECT, START, joystick y botón rojo); la Super prende con las barras de colores; el Game Boy de borde a borde; los testigos de los controles son una luz y el simbolito; mantener una dirección apretada sigue moviendo.</li>
 <li>2.48: el menú son cajitas en fila, con lomo y perspectiva, que se pasan con el dedo; la Super adentro de la tele Sony, el Game Boy en su foto y la Atari en su tubo, que se prende como una tele de verdad.</li>
 <li>2.47: página nueva del Game &amp; Watch: el juego adentro de la foto de la maquinita, con sus botones; la Super vuelve a ser como antes.</li>
@@ -194,9 +195,9 @@
   <ol class="pasos">
     <li>El aparato tiene que tener iOS 6 con jailbreak y <b>OpenSSH</b> instalado desde Cydia.</li>
     <li>Bajá el <code>.deb</code> a la computadora y copialo al aparato (cambiá <code>IP_DEL_IPHONE</code> por la que figura en Ajustes → Wi-Fi):
-      <pre>scp -o HostKeyAlgorithms=+ssh-rsa -o PubkeyAcceptedAlgorithms=+ssh-rsa RadioBO-2.49.deb root@IP_DEL_IPHONE:/var/root/</pre></li>
+      <pre>scp -o HostKeyAlgorithms=+ssh-rsa -o PubkeyAcceptedAlgorithms=+ssh-rsa RadioBO-2.50.deb root@IP_DEL_IPHONE:/var/root/</pre></li>
     <li>Instalala (si ya tenés una versión anterior, se instala encima):
-      <pre>ssh -o HostKeyAlgorithms=+ssh-rsa -o PubkeyAcceptedAlgorithms=+ssh-rsa root@IP_DEL_IPHONE "dpkg -i /var/root/RadioBO-2.49.deb &amp;&amp; su -c uicache mobile"</pre></li>
+      <pre>ssh -o HostKeyAlgorithms=+ssh-rsa -o PubkeyAcceptedAlgorithms=+ssh-rsa root@IP_DEL_IPHONE "dpkg -i /var/root/RadioBO-2.50.deb &amp;&amp; su -c uicache mobile"</pre></li>
     <li>Listo: el ícono aparece en la pantalla de inicio.</li>
   </ol>
   <p class="nota">La contraseña de fábrica de root es <code>alpine</code>. Si usás el <code>.ipa</code>, hace falta AppSync y un instalador de .ipa.</p>
