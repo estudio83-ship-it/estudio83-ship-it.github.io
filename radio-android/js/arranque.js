@@ -6,6 +6,8 @@ relojes.empezar();
 consola.empezar();
 cartuchos.empezar();
 ponerNoche(0);
+pag.actual = 0;   /* 2.63: abre siempre en la radio */
+guardado.poner('pagina', 0);
 moverCarril(-pag.actual * 320, false);
 pag.alCambiar.forEach(f => f(pag.actual));
 pintarPuntos();
@@ -25,3 +27,6 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 	navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {});
 }
 horizontal.revisar();
+/* 2.68: abre sonando en AM al 10 %. En la app instalada, enseguida; en el navegador, al primer toque (si no, no deja sonar) */
+if (window.RadioBO) arrancarEnAM();
+else addEventListener('pointerdown', function primero() { removeEventListener('pointerdown', primero, true); if (!radio.on) arrancarEnAM(); }, true);

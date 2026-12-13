@@ -298,7 +298,10 @@ const pagina1 = (() => {
 	/* 2.38: como en el iPod, la franja negra de abajo con una fila de puntos: el día, la temperatura y la hora, quietos y
 	   centrados. Un aviso (conectando…) ocupa la fila mientras dura, con los tres puntitos titilando como en una PC */
 	const ALTO_FILA = 26, PF = 2;
-	const fila = lienzo(320, ALTO_FILA, p, 0, S.H - ALTO_FILA);
+	/* 2.68: como en el iPhone (2.61-2.65), la fila va arriba de un cajón: abajo quedan dos filas (la de siempre y el
+	   tema que suena) y deslizando para arriba sube el cajón de los negocios (cajon.js) */
+	const cajon = div(p, 0, S.H - 2 * ALTO_FILA, 320, ALTO_FILA * 6, 'background:#000;z-index:5;touch-action:none');
+	const fila = lienzo(320, ALTO_FILA, cajon, 0, 0);
 	fila.style.pointerEvents = 'none';
 	const DIAS = ['DOMINGO', 'LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'SABADO'];
 	const limpia = t => t.replace(/\u00b0/g, '\x7f').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -419,6 +422,7 @@ const pagina1 = (() => {
 			setTimeout(() => { etiquetas(); for (const el of [nombre, nombreN]) el.style.transition = 'opacity .2s'; nombre.style.opacity = 1 - noche.n; nombreN.style.opacity = noche.n; }, 180);
 			setTimeout(() => { banda.style.opacity = 1 - noche.n; bandaN.style.opacity = noche.n; }, 0);
 		},
+		cajon, ALTO_FILA, PF,
 		titilar() { led.animate([{ opacity: 1 }, { opacity: .15 }, { opacity: 1 }], { duration: 320, iterations: 2 }); },
 		empezar() { etiquetas(); ultimo = radio.b + '/' + radio.pos[radio.b]; pintarLed(); },
 	};

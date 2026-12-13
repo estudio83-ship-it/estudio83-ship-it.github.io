@@ -472,7 +472,7 @@ const tocadiscos = (() => {
 		if (k !== sonandoDe) { sonandoDe = k; desde = Date.now(); tema = null; temaPedido = 0; pedirTema(); }
 	});
 	function pedirTema() {
-		if (!radio.on || radio.wt() || pag.actual !== 1 || document.hidden) return;
+		if (!radio.on || radio.wt() || pag.actual > 1 || document.hidden) return;   /* 2.68: también en la página 1 (la fila del tema) */
 		const url = radio.actual()[1] || '', de = sonandoDe, ahora = Date.now();
 		if (ahora - temaPedido < 20000) return;
 		temaPedido = ahora;
@@ -493,6 +493,11 @@ const tocadiscos = (() => {
 		}
 	}
 	setInterval(pedirTema, 5000);
+	/* 2.68: el tema que suena, para la fila de abajo de la página 1 ("Artista - Tema") */
+	window.temaRadio = () => {
+		if (!radio.on || temaDe !== sonandoDe || !tema || !tema.titulo) return null;
+		return tema.artista ? tema.artista + ' - ' + tema.titulo : tema.titulo;
+	};
 	function datosMenu() {
 		const a = alarma(), s = radio.actual();
 		const k = clima || { hay: 0, lluvia: [], hora0: 0, dias: [] };
