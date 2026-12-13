@@ -1,17 +1,23 @@
 /* Guarda la app para abrirla sin conexión (las radios y el clima siempre van por internet). */
-const VERSION = 'rbo-web-2.68.2';
+const VERSION = 'rbo-web-2.68.4';
 const ARCHIVOS = [
   './', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-180.png',
   'js/arranque.js',
   'js/base.js',
   'js/cajon.js',
   'js/telon.js',
+  'js/consolas.js',
+  'js/pads.js',
+  'js/fila.js',
+  'js/crt.js',
   'snd/pip-abre.wav',
   'snd/pip-aviso.wav',
   'snd/pip-cierra.wav',
   'js/consola.js',
   'js/cartuchos.js',
   'wasm/cartucho.wasm',
+  'wasm/super.wasm',
+  'wasm/gb-motor.wasm',
   'wasm/gameboy.wasm',
   'js/juegos.js',
   'js/mando.js',
