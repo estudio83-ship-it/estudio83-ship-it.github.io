@@ -9,7 +9,7 @@ const relojes = (() => {
 	const c = { x: 160, y: arribaDisco() + 26 + 130.5 - 14 }, yFila = arribaDisco() + 26 + 130.5 + 130 + 22;
 	const LADO = 300;
 	const DISENOS = 4;
-	let diseno = Math.min(DISENOS - 1, Math.max(0, guardado.leer('disenoReloj', 0))), actual = null, tic = 0;
+	let diseno = 3, actual = null, tic = 0;   /* 1.75 del iPhone: queda solo el reloj negro (tocar no cambia de diseño) */
 	const negro = () => diseno === 3 || noche.n >= 0.5;   /* 1.44: el reloj nuevo va sobre negro */
 	const capa = (v, nombre, cx, cy, op) => {
 		const im = img(nombre);
@@ -48,7 +48,7 @@ const relojes = (() => {
 	let ultSeg = -1, vueltasSeg = 0;
 	function ponerHora() {
 		if (!actual) return;
-		if (actual.lienzo) { const ctx = actual.lienzo.ctx; ctx.clearRect(0, 0, LADO, LADO); relojNegro(ctx, LADO / 2, LADO / 2, LADO / 2 - 6, new Date(), temporizador.estado()); return; }
+		if (actual.lienzo) { const ctx = actual.lienzo.ctx; ctx.clearRect(0, 0, LADO, LADO); relojNegro(ctx, LADO / 2, LADO / 2, 142, new Date(), temporizador.estado()); return; }
 		const d = new Date(), ms = d.getMilliseconds(), s = d.getSeconds(), m = d.getMinutes() + s / 60, h = (d.getHours() % 12) + m / 60;
 		girar(actual.hora, h / 12 * 2 * Math.PI); girar(actual.min, m / 60 * 2 * Math.PI);
 		if (diseno === 2) girar(actual.seg, (s + ms / 1000) / 60 * 2 * Math.PI);
@@ -77,7 +77,7 @@ const relojes = (() => {
 	/* 1.48: con el reloj negro, abajo a la izquierda la temperatura de ahora y a la derecha el día (tres letras y el
 	   número en rojo) */
 	/* lo que falta del temporizador: arriba del reloj, en rojo */
-	const cuenta = lienzo(320, 34, p, 0, Math.round(c.y - (LADO / 2 - 6)) - 44);
+	const cuenta = lienzo(320, 34, p, 0, Math.round(c.y - 142) - 44);
 	cuenta.style.pointerEvents = 'none';
 	let cuentaVista = '';
 	function pintarCuenta() {
@@ -186,7 +186,6 @@ const relojes = (() => {
 			if (cargando) { cargando = false; temporizador.soltar(); return; }
 			if (e.type === 'pointercancel' || fuePagina()) return;
 			if (temporizador.suena()) { temporizador.callar(); return; }
-			if (!temporizador.activo()) siguiente();
 		};
 		v.addEventListener('pointerup', fin); v.addEventListener('pointercancel', fin);
 	}
@@ -195,7 +194,7 @@ const relojes = (() => {
 	const botonPlay = div(p, c.x - 22, Math.round(yFila) - 22, 44, 44);
 	const icono = lienzo(20, 20, botonPlay, 12, 12);
 	boton(botonPlay, playPausa, { abajo: () => { icono.style.transform = 'translateY(.5px)'; icono.style.opacity = .7; }, arriba: () => { icono.style.transform = ''; icono.style.opacity = 1; } });
-	const puntosD = div(p, c.x - 26, Math.round(yFila + 24) - 3, 52, 6, 'opacity:0;pointer-events:none');
+	const puntosD = div(p, c.x - 26, Math.round(yFila + 24) - 3, 52, 6, 'opacity:0;pointer-events:none;display:none');   /* 1.75: con un solo diseño no hacen falta */
 	const pd = [0, 1, 2, 3].map(i => div(puntosD, 3.5 + 13 * i, 0, 6, 6, 'border-radius:3px'));
 	function pintarPuntosDiseno() { pd.forEach((el, i) => { el.style.background = `rgba(${negro() ? '255,255,255' : '0,0,0'},${i === diseno ? .7 : .2})`; }); }
 	function pintarIcono() {
@@ -237,6 +236,6 @@ const relojes = (() => {
 		/* 1.48: al volver de acostado queda siempre el reloj negro */
 		ponerNegro() { if (diseno !== 3) siguiente(3); },
 		/* dónde está el reloj (en la pantalla, en pixeles) y qué radio tiene: para la transición desde acostado */
-		lugarReloj() { const r = app.getBoundingClientRect(); return { x: r.left + c.x * S.esc, y: r.top + c.y * S.esc, r: (LADO / 2 - 6) * S.esc }; },
+		lugarReloj() { const r = app.getBoundingClientRect(); return { x: r.left + c.x * S.esc, y: r.top + c.y * S.esc, r: 142 * S.esc }; },
 	};
 })();

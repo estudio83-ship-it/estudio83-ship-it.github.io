@@ -272,7 +272,7 @@ const cartuchos = (() => {
 						vcs = true; vcsReset = 0; tamPantalla(200);
 					} else at.atSalirExtra();
 				}
-				const v = at.atVibrar();   /* 1.79 en el iPod; 1.83 acá: vibra el teléfono (o el control) */
+				const v = at.atVibrar ? at.atVibrar() : 0;   /* 1.79 en el iPod; 1.83 acá: vibra el teléfono (o el control) */
 				if (vibEspera > 0) vibEspera--;
 				else if (v) { vibrar(v); vibEspera = 30; }
 			}
@@ -385,7 +385,7 @@ const cartuchos = (() => {
 				at.atIniciar((Math.random() * 4294967295) >>> 0 || 1);
 				const pr = await leerPrivado();
 				const texto = s => { const b = new TextEncoder().encode(String(s).slice(0, 2000)), q = new Uint8Array(mem.buffer, at.wTexto(), 2048); q.set(b); q[b.length] = 0; return at.wTexto(); };
-				if (pr.n) at.atPonerLatte(texto(pr.n));
+				if (pr.n && at.atPonerLatte) at.atPonerLatte(texto(pr.n));
 				guardado.leer('recordsCartuchos', []).forEach((v, k) => at.atPonerRecord(k, v | 0));
 				Object.keys(pr.c || {}).sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' })).forEach(n => {
 					if (roms.length >= 400) return;   /* 1.91: hasta 400 juegos de Atari */

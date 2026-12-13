@@ -11,15 +11,14 @@ const BANDAS = [
 		['Aspen', SL + 'ASPEN.mp3', '102.3 MHz'], ['Urbana Play', 'https://live-ar1.cdnrad.com/hls/radio-285/live.m3u8', '104.3 MHz'],
 		['Milenium', 'https://sonicpanel.hostradios.com/8002/stream', '106.7 MHz']]],
 	['WEB', [['Jaus90', 'https://stream.zeno.fm/e1th9vchbvxuv', 'web'], ['BBC World', 'https://stream.live.vc.bbcmedia.co.uk/bbc_world_service', 'web'],
-		['VRT Radio 1', 'https://icecast.vrtcdn.be/radio1-high.mp3', 'web'], ['NPO Radio 1', 'https://icecast.omroep.nl/radio1-bb-mp3', 'web'],
-		['Soma 80s', 'https://ice5.somafm.com/u80s-128-mp3', 'web'], ['Soma Indie', 'https://ice5.somafm.com/indiepop-128-mp3', 'web']]],
+		['VRT Radio 1', 'https://icecast.vrtcdn.be/radio1-high.mp3', 'web'], ['NPO Radio 1', 'https://icecast.omroep.nl/radio1-bb-mp3', 'web']]],
 	['WT', [['White Noise', '', '']]],
 ];
 const FM_INICIO = 3;   /* al pasar a FM arranca en Blue */
 const SLEEP = 60 * 60 * 1000;
 
 const radio = {
-	on: false, b: 0, pos: [6, FM_INICIO, 0, 0], sleepEnd: 0, sleepAuto: false, vol: 0.8, msg: '', aviso: 0, alCambiar: [],
+	on: false, b: 0, pos: [0, FM_INICIO, 0, 0], sleepEnd: 0, sleepAuto: false, vol: 0.8, msg: '', aviso: 0, alCambiar: [],
 	emisoras() { return BANDAS[this.b][1]; },
 	actual() { return this.emisoras()[this.pos[this.b]]; },
 	banda() { return BANDAS[this.b][0]; },
@@ -32,6 +31,7 @@ const radio = {
 	if (Array.isArray(p)) p.forEach((v, i) => { if (i < 4 && v >= 0 && v < BANDAS[i][1].length) radio.pos[i] = v; });
 	if (b >= 0 && b < BANDAS.length) radio.b = b;
 	radio.vol = guardado.leer('vol', 0.8);
+	if (window.RadioBO && RadioBO.volumen) { try { radio.vol = +RadioBO.volumen(); } catch (e) {} }
 })();
 function guardarRadio() { guardado.poner('pos', radio.pos); guardado.poner('banda', radio.b); }
 const nombreImagen = n => 'nombre_' + n.toLowerCase().replace(/[^a-z0-9]+/g, '_');
@@ -45,7 +45,7 @@ function armarAudio() {
 	if (actx) return;
 	try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { actx = null; return; }
 	actx.onstatechange = () => { if (radio.on && actx.state !== 'running') actx.resume().catch(() => {}); };
-	salida = actx.createGain(); salida.gain.value = radio.vol;
+	salida = actx.createGain(); salida.gain.value = ganancia();
 	medidor = actx.createAnalyser(); medidor.fftSize = 512;
 	salida.connect(medidor); salida.connect(actx.destination);
 	const len = actx.sampleRate * 2, nb = actx.createBuffer(1, len, actx.sampleRate), d = nb.getChannelData(0);
@@ -81,7 +81,7 @@ function rutear() {
 audio.addEventListener('error', () => { if (!radio.on || !conEfecto || !audio.getAttribute('src')) return; conEfecto = false; rutear(); sinEfecto(); });
 function sinEfecto() {
 	pararPlano();
-	plano = new Audio(); plano.setAttribute('playsinline', ''); plano.volume = radio.vol; plano.src = radio.actual()[1];
+	plano = new Audio(); plano.setAttribute('playsinline', ''); plano.volume = ganancia(); plano.src = radio.actual()[1];
 	plano.play().catch(() => {});
 	if (actx) { amIn.gain.value = 0; limpioIn.gain.value = 0; soplido.gain.value = 0; }
 }
@@ -130,7 +130,7 @@ async function tocar() {
 	ultimoAvance = Date.now(); ultimoT = -1;
 	if (radio.wt()) {
 		if (!ruidoEl) { ruidoEl = new Audio(ruidoUrl()); ruidoEl.loop = true; ruidoEl.setAttribute('playsinline', ''); }
-		ruidoEl.volume = radio.vol; ruidoEl.play().catch(() => {});
+		ruidoEl.volume = ganancia(); ruidoEl.play().catch(() => {});
 		decir(''); return;
 	}
 	decir('Conectando…');
@@ -175,13 +175,25 @@ function alternarSleep() {
 	if (navigator.vibrate) navigator.vibrate(25);
 	radio.avisar(); pagina1.titilar();
 }
+/* 2.68: en la app instalada el volumen es el del aparato (el mismo de los botones del costado), como en el iPhone */
+const volAparato = !!(window.RadioBO && RadioBO.ponerVolumen);
+const ganancia = () => volAparato ? 1 : radio.vol;
 function ponerVolumen(v) {
 	radio.vol = Math.min(1, Math.max(0, v));
 	guardado.poner('vol', radio.vol);
-	if (salida) salida.gain.setTargetAtTime(radio.vol, actx.currentTime, .03);
-	if (plano) plano.volume = radio.vol;
-	if (ruidoEl) ruidoEl.volume = radio.vol;
+	if (volAparato) { try { RadioBO.ponerVolumen(radio.vol); } catch (e) {} }
+	if (salida) salida.gain.setTargetAtTime(ganancia(), actx.currentTime, .03);
+	if (plano) plano.volume = ganancia();
+	if (ruidoEl) ruidoEl.volume = ganancia();
 }
+/* si se cambia con los botones del costado, la radio lo sigue (y muestra el arco) */
+if (volAparato) setInterval(() => {
+	let v, n = 15; try { v = +RadioBO.volumen(); n = +RadioBO.pasos() || 15; } catch (e) { return; }
+	if (Math.abs(v - Math.round(radio.vol * n) / n) > 0.001) {
+		radio.vol = v; guardado.poner('vol', v);
+		if (typeof pagina1 !== 'undefined' && pagina1.mostrarArco) pagina1.mostrarArco();
+	}
+}, 500);
 /* controles de la pantalla bloqueada */
 function mediaSesion() {
 	if (!('mediaSession' in navigator)) return;
@@ -374,7 +386,7 @@ const pagina1 = (() => {
 	const soltar = e => { if (giro && e.pointerId === giro.id) { if (giro.movio >= 0.12) { gesto.recien = performance.now(); apagarArco = setTimeout(() => { arco.style.transition = 'opacity .8s'; arco.style.opacity = 0; }, 1000); } giro = null; } };
 	p.addEventListener('pointerup', soltar); p.addEventListener('pointercancel', soltar);
 	function pintarArco() {
-		const e = radio.estadoLed(), color = COLOR_LED[e || 1], n = radio.vol > 0 ? Math.max(1, Math.round(radio.vol * 31)) : 0;
+		const e = radio.estadoLed(), color = COLOR_LED[e || 1], n = radio.vol > 0 ? Math.max(1, Math.ceil(radio.vol * 31 - 1e-6)) : 0;
 		const apagado = noche.n < 0.5 ? '#b0b0ac' : '#3a3a37';
 		nivel.forEach((l, i) => { const on = i < n; l.style.background = on ? color : apagado; l.style.boxShadow = on ? `0 0 3.5px ${color}` : 'none'; });
 	}
@@ -423,6 +435,7 @@ const pagina1 = (() => {
 			setTimeout(() => { banda.style.opacity = 1 - noche.n; bandaN.style.opacity = noche.n; }, 0);
 		},
 		cajon, ALTO_FILA, PF,
+		mostrarArco() { clearTimeout(apagarArco); arco.style.transition = 'none'; arco.style.opacity = 1; pintarArco(); apagarArco = setTimeout(() => { arco.style.transition = 'opacity .8s'; arco.style.opacity = 0; }, 1000); },
 		titilar() { led.animate([{ opacity: 1 }, { opacity: .15 }, { opacity: 1 }], { duration: 320, iterations: 2 }); },
 		empezar() { etiquetas(); ultimo = radio.b + '/' + radio.pos[radio.b]; pintarLed(); },
 	};

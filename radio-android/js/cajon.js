@@ -238,7 +238,10 @@ const cajon = (() => {
 		const callar = radio.on && actx && salida;
 		if (callar) salida.gain.setTargetAtTime(0, actx.currentTime, .02);
 		if (plano) plano.volume = 0;
-		const listo = () => { if (callar && salida) salida.gain.setTargetAtTime(radio.vol, actx.currentTime, .05); if (plano) plano.volume = radio.vol; };
+		/* en la app instalada, como en el iPhone: el aparato a un volumen fijo (80 %) mientras suena, y después vuelve */
+		const antesVol = radio.vol, fijo = volAparato;
+		if (fijo) { try { RadioBO.ponerVolumen(0.8); } catch (_) {} a.volume = 1; }
+		const listo = () => { if (fijo) { try { RadioBO.ponerVolumen(antesVol); } catch (_) {} } if (callar && salida) salida.gain.setTargetAtTime(ganancia(), actx.currentTime, .05); if (plano) plano.volume = ganancia(); };
 		a.play().then(() => { pipHasta = Date.now() + (a.duration || 1) * 1000; setTimeout(listo, ((a.duration || 1) + 0.15) * 1000); }).catch(listo);
 	}
 	const antes = [-1, -1, -1], antesSeg = [0, 0, 0];

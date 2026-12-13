@@ -13,7 +13,7 @@ function relojNegro(ctx, cx, cy, R, d, timer) {
 	   rayitas, los números y las agujas */
 	if (timer && timer.min > 0) {
 		const a = Math.min(60, timer.min) / 60 * 2 * Math.PI;
-		ctx.fillStyle = timer.cargando ? 'rgba(255,59,48,.92)' : 'rgba(255,59,48,.78)';
+		ctx.fillStyle = 'rgba(255,59,48,.78)';   /* como en el iPhone, el mismo rojo cargando o andando */
 		ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, R * 0.93, -Math.PI / 2, -Math.PI / 2 + a); ctx.closePath(); ctx.fill();
 	}
 	/* las rayitas: 60, más largas y claras en las horas */
@@ -200,7 +200,7 @@ function climaTarjeta(ctx, x, y, w, h, k, horas) {
 		ctx.fillText(k.temp + '\u00b0', cx0 - U * 0.1, y + h * 0.28);
 		ctx.textAlign = 'center'; ctx.fillStyle = '#8e8e93'; ctx.font = `500 ${Math.round(U * 0.42)}px ${LETRA}`;
 		const may = t => t ? t[0].toUpperCase() + t.slice(1) : '';
-		ctx.fillText(may(k.cieloLargo || '') + '   M\u00e1x ' + k.max + '\u00b0  M\u00edn ' + k.min + '\u00b0', cx0, y + h * 0.48);
+		/* 2.33 del iPhone: sin "Despejado" ni máxima y mínima */
 		const col = (w - U * 0.6) / Math.max(1, n);
 		hs.forEach((o, i) => {
 			const cx = x + U * 0.3 + col * (i + 0.5);

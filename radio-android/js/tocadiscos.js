@@ -478,7 +478,13 @@ const tocadiscos = (() => {
 		temaPedido = ahora;
 		const ok = t => { if (de === sonandoDe) { tema = t; temaDe = de; pintarMenu(); } };
 		const mt = url.match(/livestream-redirect\/([A-Z0-9_]+)/), sm = url.match(/somafm\.com\/([a-z0-9]+)-\d+/);
-		if (mt) {
+		/* 2.68: en la app instalada, como en el iPhone, el título que manda la radio por ICY ("Artista - Tema") */
+		if (window.RadioBO && !/\.m3u8/.test(url)) {
+			fetch('https://radiobo.app/icy?u=' + encodeURIComponent(url)).then(r => r.ok ? r.text() : '').then(t => {
+				t = (t || '').replace(/^[\s-]+|[\s-]+$/g, '');
+				ok(t ? { titulo: limpio(t), artista: '', album: '', inicio: 0, dura: 0 } : null);
+			}).catch(() => {});
+		} else if (mt) {
 			fetch('https://np.tritondigital.com/public/nowplaying?mountName=' + mt[1] + '&numberToFetch=1&eventType=track').then(r => r.text()).then(x => {
 				const d = new DOMParser().parseFromString(x, 'text/xml'), pr = n => { const e = d.querySelector('property[name="' + n + '"]'); return e ? e.textContent.trim() : ''; };
 				const titulo = pr('cue_title');

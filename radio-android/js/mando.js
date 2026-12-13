@@ -27,28 +27,41 @@ const mando = (() => {
 	}
 
 	/* 1.60: la rayita del volumen, finita, a la izquierda */
-	const raya = div(app, 7, 0, 4, 120, 'z-index:30;border-radius:2px;background:rgba(128,128,128,.35);box-shadow:0 0 0 .5px rgba(0,0,0,.3);opacity:0;transition:opacity .25s;pointer-events:none;overflow:hidden');
-	const lleno = div(raya, 0, 0, 4, 120, 'background:rgba(255,255,255,.9)');
+	const raya = div(app, 320 - 12, 0, 3, 150, 'z-index:30;border-radius:1.5px;background:rgba(128,128,128,.35);opacity:0;transition:opacity .25s;pointer-events:none;overflow:hidden');
+	const lleno = div(raya, 0, 0, 3, 150, 'background:rgba(242,242,238,.95)');
 	let escondeRaya = 0;
 	function mostrarRaya(v) {
-		raya.style.top = Math.round(S.H / 2 - 60) + 'px';
-		const h = Math.round(120 * Math.max(0, Math.min(1, v)));
-		lleno.style.top = (120 - h) + 'px'; lleno.style.height = h + 'px';
+		raya.style.top = Math.round(arribaDisco() + 26 + 130.5 - 75) + 'px';
+		const h = Math.round(150 * Math.max(0, Math.min(1, v)));
+		lleno.style.top = (150 - h) + 'px'; lleno.style.height = h + 'px';
 		raya.style.opacity = 1;
 		clearTimeout(escondeRaya); escondeRaya = setTimeout(() => { raya.style.opacity = 0; }, 1200);
 	}
 
+	/* 2.68: como en el iPhone: PS apretado + L1 o R1 cambia de página (una por vez, cada 0,6 s como mínimo); R2 sube y
+	   L2 baja el volumen en cualquier página; en la radio START prende y apaga, arriba cambia la banda, izquierda y
+	   derecha las emisoras; en la Atari el control juega */
+	let ultimoCambio = 0;
 	function apreto(n) {
-		if (n & M.L1) irAPagina(pag.actual - 1);
-		if (n & M.R1) irAPagina(pag.actual + 1);
-		if (n & (M.L1 | M.R1)) return;
 		if (n & (M.L2 | M.R2)) {
-			ponerVolumen(radio.vol + (n & M.L2 ? 1 : -1) / 16);   // 1.98: L2 sube, R2 baja
-			tocadiscos.mostrarVolumen(radio.vol); mostrarRaya(radio.vol);
+			ponerVolumen(radio.vol + (n & M.R2 ? 1 : -1) / 16);
+			mostrarRaya(radio.vol);
+		}
+		if ((n & (M.L1 | M.R1)) && (ahora & M.PS)) {
+			const t = performance.now();
+			if (t - ultimoCambio < 600) return;
+			ultimoCambio = t;
+			irAPagina(paginaEn(lugarDe(pag.actual) + (n & M.L1 ? -1 : 1)));
 			return;
 		}
-		if (pag.actual === 3) { if (n & 0xFF) consola.mandoApreto(n & 0xFF); return; }
-		if (pag.actual === 4) return;   /* en los cartuchos el control juega (lo lee la página en cada cuadro) */
+		if (pag.actual >= 3) return;   /* en los cartuchos el control juega (lo lee la página en cada cuadro) */
+		if (pag.actual === 0) {
+			if (n & B.inicio) playPausa();
+			if (n & B.arriba) cambiarBanda();
+			if (n & B.der) paso(1);
+			if (n & B.izq) paso(-1);
+			return;
+		}
 		if (n & (M.X | B.inicio)) playPausa();
 		if (n & (B.der | B.abajo)) paso(1);
 		else if (n & (B.izq | B.arriba)) paso(-1);
@@ -58,6 +71,7 @@ const mando = (() => {
 		ahora = n;
 		if (nuevos & M.PS) psDesde = performance.now();
 		/* 1.68: PS ya no cambia de página (las páginas van con L1 y R1) */
+		if (nuevos && typeof telon !== 'undefined') telon.despertar();   /* un botón del control también es movimiento */
 		if (nuevos & ~M.PS) apreto(nuevos & ~M.PS);
 		if (nombre) requestAnimationFrame(vuelta); else andando = false;
 	}

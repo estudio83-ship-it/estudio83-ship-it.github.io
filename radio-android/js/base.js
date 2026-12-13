@@ -87,22 +87,30 @@ function granulado(ctx, x, y, w, h, semilla, fuerza = 0.11) {
 
 /* ---------- páginas ---------- */
 const PAGINAS = 5;   /* 1.47: la quinta es la consola de cartuchos */
-const pag = { actual: Math.min(PAGINAS - 1, Math.max(0, guardado.leer('pagina', 0))), elementos: [], alCambiar: [] };
-carril.style.width = PAGINAS * 320 + 'px';
+/* 2.68: como en el iPhone, se ven la radio, el reloj y la Atari. El tocadiscos (sin página desde la 2.30) y la
+   consola de bolsillo (sacada en la 2.07) siguen armadas pero no se ven: "lugar" es la posición en la fila de páginas */
+const VISIBLES = [0, 2, 4];
+const lugarDe = p => Math.max(0, VISIBLES.indexOf(p));
+const paginaEn = l => VISIBLES[Math.min(VISIBLES.length - 1, Math.max(0, l))];
+const pag = { actual: 0, elementos: [], alCambiar: [] };
+carril.style.width = VISIBLES.length * 320 + 'px';
 for (let i = 0; i < PAGINAS; i++) {
 	const p = document.createElement('div');
 	p.className = 'pagina';
-	p.style.left = i * 320 + 'px';
+	if (VISIBLES.includes(i)) p.style.left = lugarDe(i) * 320 + 'px';
+	else p.style.display = 'none';
 	carril.appendChild(p);
 	pag.elementos.push(p);
 }
-const arribaDisco = () => Math.max(0, Math.round((S.H - 286) / 2 - 10));   /* donde empieza el bloque del disco */
+const arribaDisco = () => Math.max(0, Math.round((S.H - 286) / 2 - 24));   /* 2.27: 14 pt más arriba, por la franja de abajo */
 const puntos = document.getElementById('puntos');
 let escondePuntos = 0;
 function pintarPuntos() {
-	const oscuro = pag.actual === 4 || ((pag.actual === 0 || pag.actual === 2) && noche.n >= 0.5) || (pag.actual === 2 && guardado.leer('disenoReloj', 0) === 3);
+	const oscuro = pag.actual >= 3 || ((pag.actual === 0 || pag.actual === 2) && noche.n >= 0.5);   /* como en el iPhone */
 	puntos.classList.toggle('oscuro', oscuro);
-	[...puntos.children].forEach((p, i) => p.classList.toggle('esta', i === pag.actual));
+	while (puntos.children.length < VISIBLES.length) puntos.appendChild(document.createElement('i'));
+	while (puntos.children.length > VISIBLES.length) puntos.lastChild.remove();
+	[...puntos.children].forEach((p, i) => p.classList.toggle('esta', i === lugarDe(pag.actual)));
 }
 function mostrarPuntos() { clearTimeout(escondePuntos); pintarPuntos(); puntos.style.opacity = 1; }
 function esconderPuntosLuego() { clearTimeout(escondePuntos); escondePuntos = setTimeout(() => { puntos.style.opacity = 0; }, 1600); }
@@ -111,10 +119,10 @@ function moverCarril(x, animado) {
 	carril.style.transform = `translateX(${x}px)`;
 }
 function irAPagina(p) {
-	p = Math.min(PAGINAS - 1, Math.max(0, p));
+	if (!VISIBLES.includes(p)) p = paginaEn(lugarDe(p));
 	pag.actual = p;
 	guardado.poner('pagina', p);
-	moverCarril(-p * 320, true);
+	moverCarril(-lugarDe(p) * 320, true);
 	pag.alCambiar.forEach(f => f(p));
 	pintarPuntos();
 	esconderPuntosLuego();
@@ -132,9 +140,10 @@ app.addEventListener('pointerdown', e => {
 	if (gesto.id !== null) return;
 	const p = enEscenario(e);
 	const yHoja = arribaDisco() + 26 + 260 + 6;
-	const borde = p.x < 24 || p.x > 296;   /* 1.57: deslizando desde el borde siempre se cambia de página */
-	const libre = borde || pag.actual >= 3 || p.y >= yHoja;
-	if (!libre || (!borde && pag.reserva.some(f => f(pag.actual, p.x, p.y)))) return;
+	const borde = p.x < 24 || p.x > 296;
+	/* 2.56: como en el iPhone, se pasa de página solo entrando desde el borde y en la mitad de arriba de la pantalla
+	   (abajo están los mandos y se pasaba sin querer) */
+	if (!borde || p.y >= S.H * 0.5) return;
 	gesto.id = e.pointerId; gesto.x0 = p.x; gesto.y0 = p.y; gesto.activo = true; gesto.paginando = false;
 }, true);
 app.addEventListener('pointermove', e => {
@@ -145,8 +154,8 @@ app.addEventListener('pointermove', e => {
 		else if (Math.abs(dy) > 16) { gesto.activo = false; return; }
 		else return;
 	}
-	let x = -pag.actual * 320 + dx;
-	const min = -(PAGINAS - 1) * 320;
+	let x = -lugarDe(pag.actual) * 320 + dx;
+	const min = -(VISIBLES.length - 1) * 320;
 	if (x > 0) x /= 3;
 	if (x < min) x = min + (x - min) / 3;
 	moverCarril(x, false);
@@ -157,10 +166,10 @@ function soltarGesto(e) {
 	if (gesto.paginando) {
 		const p = enEscenario(e), dx = p.x - gesto.x0, dt = Math.max(1, performance.now() - gesto.t0);
 		const vel = dx / dt * 1000;
-		let n = pag.actual;
+		let n = lugarDe(pag.actual);
 		if (dx < -80 || vel < -450) n++;
 		else if (dx > 80 || vel > 450) n--;
-		irAPagina(n);
+		irAPagina(paginaEn(n));
 		gesto.recien = performance.now();
 	}
 	gesto.id = null; gesto.activo = false; gesto.paginando = false;
