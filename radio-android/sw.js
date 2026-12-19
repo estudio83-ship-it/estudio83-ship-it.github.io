@@ -1,5 +1,5 @@
 /* Guarda la app para abrirla sin conexión (las radios y el clima siempre van por internet). */
-const VERSION = 'rbo-web-2.68.4';
+const VERSION = 'rbo-web-2.73.1';
 const ARCHIVOS = [
   './', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-180.png',
   'js/arranque.js',
@@ -12,6 +12,7 @@ const ARCHIVOS = [
   'js/crt.js',
   'snd/pip-abre.wav',
   'snd/pip-aviso.wav',
+  'snd/pip-acerca.wav',
   'snd/pip-cierra.wav',
   'js/consola.js',
   'js/cartuchos.js',

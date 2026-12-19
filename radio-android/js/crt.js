@@ -138,15 +138,16 @@ function Testigos(padre, ancho, alto, claro) {
 		antes = b;
 		const x = c.ctx;
 		x.clearRect(0, 0, ancho, alto);
-		const cy = alto / 2, borde = 17, la = 12;
-		luz(x, borde + 4.5, cy, b & 1);
-		luz(x, ancho - borde - 4.5, cy, b >> 1 & 1);
-		if (!logo) return;
-		const lw = la * logo.naturalWidth / logo.naturalHeight, tinta = claro ? 'rgb(92,92,98)' : 'rgb(150,150,154)';
+		/* 2.73 (iPhone 2.73): un solo simbolito en el medio con una luz a cada lado (izquierda = control 1) */
+		const cy = alto / 2, la = 13, lw = logo ? la * logo.naturalWidth / logo.naturalHeight : 26;
+		const x0 = Math.round(ancho / 2 - lw / 2);
+		luz(x, x0 - 12, cy, b & 1);
+		luz(x, x0 + lw + 12, cy, b >> 1 & 1);
+		const tinta = claro ? 'rgb(40,40,46)' : 'rgb(232,232,236)';
+		if (!logo) { x.fillStyle = tinta; x.font = `bold 11px ${LETRA}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('PS3', ancho / 2, cy); return; }
 		const t = document.createElement('canvas'); t.width = Math.ceil(lw * 3); t.height = la * 3;
 		const tx = t.getContext('2d'); tx.drawImage(logo, 0, 0, t.width, t.height); tx.globalCompositeOperation = 'source-in'; tx.fillStyle = tinta; tx.fillRect(0, 0, t.width, t.height);
-		x.drawImage(t, borde + 16, cy - la / 2, lw, la);
-		x.drawImage(t, ancho - borde - 16 - lw, cy - la / 2, lw, la);
+		x.drawImage(t, x0, cy - la / 2, lw, la);
 	}
 	pintar();
 	return { pintar };

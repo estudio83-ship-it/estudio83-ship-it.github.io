@@ -89,7 +89,7 @@ function granulado(ctx, x, y, w, h, semilla, fuerza = 0.11) {
 const PAGINAS = 8;   /* 2.68: más la Super, el Game Boy y el Game & Watch (6, 7 y 8 del iPhone) */   /* 1.47: la quinta es la consola de cartuchos */
 /* 2.68: como en el iPhone, se ven la radio, el reloj y la Atari. El tocadiscos (sin página desde la 2.30) y la
    consola de bolsillo (sacada en la 2.07) siguen armadas pero no se ven: "lugar" es la posición en la fila de páginas */
-const VISIBLES = [0, 2, 4, 5, 6, 7];
+const VISIBLES = [2, 0, 4, 5, 6, 7];   /* 2.73: como en el iPhone 2.69: el reloj primero, la radio segunda */
 const lugarDe = p => Math.max(0, VISIBLES.indexOf(p));
 const paginaEn = l => VISIBLES[Math.min(VISIBLES.length - 1, Math.max(0, l))];
 const pag = { actual: 0, elementos: [], alCambiar: [] };

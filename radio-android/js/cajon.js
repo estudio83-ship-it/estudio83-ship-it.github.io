@@ -245,7 +245,19 @@ const cajon = (() => {
 		a.play().then(() => { pipHasta = Date.now() + (a.duration || 1) * 1000; setTimeout(listo, ((a.duration || 1) + 0.15) * 1000); }).catch(listo);
 	}
 	const antes = [-1, -1, -1], antesSeg = [0, 0, 0];
+	/* 2.73 (iPhone 2.69): a 15 minutos de abrir o de cerrar una bolsa, el cajón sube solo con un sonido que se acerca
+	   y a los 8 s baja, si nadie lo tocó */
+	let solo = false;
+	caja.addEventListener('pointerdown', () => { solo = false; }, true);
+	function avisoMercados() {
+		pip('pip-acerca');
+		if (abierto > 0) return;
+		solo = true;
+		abrir(ABRE);
+		setTimeout(() => { if (solo) { solo = false; abrir(0); } }, 8000);
+	}
 	setInterval(() => {   /* cada medio segundo (el US30 y el Nasdaq abren juntos: suena una sola vez) */
+		let avisar = false;
 		for (let j = 0; j < 3; j++) {
 			const b = bolsa(j);
 			if (antes[j] >= 0) {
@@ -253,8 +265,10 @@ const cajon = (() => {
 				else if (b.estado !== 1 && antes[j] === 1) pip('pip-cierra');
 				else if (b.estado !== 1 && b.sg !== antesSeg[j] && (b.sg === 60 || (b.sg >= 1 && b.sg <= 5))) pip('pip-aviso');
 			}
+			if (antes[j] >= 0 && antesSeg[j] > 15 * 60 && b.sg <= 15 * 60 && b.sg > 14 * 60) avisar = true;
 			antes[j] = b.estado; antesSeg[j] = b.sg;
 		}
+		if (avisar) avisoMercados();
 	}, 500);
 
 	/* ---------- la barrita del brillo (borde derecho, fuera del disco) ---------- */
@@ -302,8 +316,12 @@ const cajon = (() => {
 /* 2.68: abrir la radio = la página de la radio, AM, volumen al 10 % y sonando */
 function arrancarEnAM() {
 	const am = BANDAS.findIndex(b => b[0] === 'AM');
-	const cambia = radio.b !== am;
+	const posAntes = radio.pos[am], bAntes = radio.b;
 	radio.b = am < 0 ? 0 : am;
+	/* 2.73 (iPhone 2.69): arranca sonando Origen */
+	const o = radio.emisoras().findIndex(e => e[0] === 'Origen');
+	if (o >= 0) radio.pos[radio.b] = o;
+	const cambia = bAntes !== radio.b || posAntes !== radio.pos[radio.b];
 	if (radio.sleepAuto) { radio.sleepEnd = 0; radio.sleepAuto = false; }
 	guardarRadio();
 	pagina1.mostrar();
@@ -313,4 +331,4 @@ function arrancarEnAM() {
 	mediaSesion(); radio.avisar();
 }
 /* la app instalada avisa cuando vuelve adelante: si no venía de la pantalla bloqueada, arranca en AM */
-window.alVolver = bloqueado => { if (!bloqueado) { if (pag.actual !== 0) irAPagina(0); arrancarEnAM(); } };
+window.alVolver = bloqueado => { if (!bloqueado) { if (pag.actual !== 2) irAPagina(2); arrancarEnAM(); } };

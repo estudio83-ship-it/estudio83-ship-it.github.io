@@ -6,9 +6,9 @@ relojes.empezar();
 consola.empezar();
 cartuchos.empezar();
 ponerNoche(0);
-pag.actual = 0;   /* 2.63: abre siempre en la radio */
-guardado.poner('pagina', 0);
-moverCarril(-pag.actual * 320, false);
+pag.actual = 2;   /* 2.73: abre siempre en el reloj (como el iPhone 2.69) */
+guardado.poner('pagina', 2);
+moverCarril(-lugarDe(pag.actual) * 320, false);
 pag.alCambiar.forEach(f => f(pag.actual));
 pintarPuntos();
 setInterval(() => ponerNoche(2), 20000);

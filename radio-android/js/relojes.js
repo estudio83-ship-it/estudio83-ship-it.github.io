@@ -68,7 +68,7 @@ const relojes = (() => {
 		requestAnimationFrame(() => requestAnimationFrame(() => { actual.v.style.opacity = 1; actual.v.style.transform = 'none'; viejo.style.opacity = 0; }));
 		setTimeout(() => viejo.remove(), 500);
 		ponerHora(); arrancar();
-		for (const el of [luz, botonPlay, puntosD, compl, cuenta]) p.appendChild(el);
+		for (const el of [luz, botonPlay, puntosD, compl, cuenta, ...dial.capas]) p.appendChild(el);
 		pintarCompl();
 		pintarPuntosDiseno();
 		puntosD.style.transition = 'none'; puntosD.style.opacity = 1;
@@ -88,7 +88,7 @@ const relojes = (() => {
 		const ctx = cuenta.ctx; ctx.clearRect(0, 0, 320, 34);
 		ctx.fillStyle = '#ff3b30'; ctx.font = `500 26px ${LETRA}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
 		ctx.fillText(t, 160, 17);
-		luz.style.opacity = t ? 0 : 1;
+		luz.style.visibility = t ? 'hidden' : 'visible';
 	}
 	setInterval(pintarCuenta, 200);
 	const compl = lienzo(320, 30, p, 0, Math.round(yFila) - 15);
@@ -194,6 +194,8 @@ const relojes = (() => {
 	const botonPlay = div(p, c.x - 22, Math.round(yFila) - 22, 44, 44);
 	const icono = lienzo(20, 20, botonPlay, 12, 12);
 	boton(botonPlay, playPausa, { abajo: () => { icono.style.transform = 'translateY(.5px)'; icono.style.opacity = .7; }, arriba: () => { icono.style.transform = ''; icono.style.opacity = 1; } });
+	botonPlay.style.display = 'none';   /* 2.73: el play lo reemplaza el dial */
+	const dial = dialReloj();
 	const puntosD = div(p, c.x - 26, Math.round(yFila + 24) - 3, 52, 6, 'opacity:0;pointer-events:none;display:none');   /* 1.75: con un solo diseño no hacen falta */
 	const pd = [0, 1, 2, 3].map(i => div(puntosD, 3.5 + 13 * i, 0, 6, 6, 'border-radius:3px'));
 	function pintarPuntosDiseno() { pd.forEach((el, i) => { el.style.background = `rgba(${negro() ? '255,255,255' : '0,0,0'},${i === diseno ? .7 : .2})`; }); }
@@ -211,14 +213,188 @@ const relojes = (() => {
 		}
 		icono.style.filter = nocheSi ? 'drop-shadow(0 0 2px rgba(236,242,255,.5))' : 'none';
 	}
+	/* 2.73 (iPhone 2.69): prendida, el puntito queda fijo con su color; en pausa, naranja titilando */
+	let colorLuz = null;
 	function pintarLuz() {
-		const e = radio.estadoLed(), col = e ? COLOR_LED[e] : G(0x3a, 0x3a, 0x37);
+		const e = radio.estadoLed();
+		if (e) colorLuz = COLOR_LED[e];
+		const col = e ? COLOR_LED[e] : COLOR_LED[1];   /* en pausa, siempre naranja */
 		luz.style.background = col;
-		luz.style.boxShadow = e ? `0 0 7px 1px ${col}aa, 0 0 22px 6px ${col}44` : 'none';
+		luz.style.boxShadow = `0 0 7px 1px ${col}aa, 0 0 22px 6px ${col}44`;
+		luz.style.animation = e ? 'none' : 'rboTitila .7s ease-in-out infinite alternate';
 	}
 	function pintarOscuro(dura) { oscuro.style.transition = dura > 0 ? `opacity ${dura}s ease-in-out` : 'none'; oscuro.style.opacity = diseno === 3 ? 1 : noche.n; pintarPuntosDiseno(); pintarIcono(); }
 	noche.alCambiar.push((n, dura) => pintarOscuro(dura));
 	radio.alCambiar.push(() => { pintarLuz(); pintarIcono(); });
+	/* ---------- 2.73 (iPhone 2.69): el dial del medio de la fila de abajo, entre la temperatura y el día.
+	   Quieto dice el nombre de la radio; deslizando aparecen las frecuencias de la banda (en vuelta), la del medio
+	   blanca y las de los costados cada vez más tenues. Al soltar se acomoda en la más cercana y la sintoniza; un
+	   toque = play / pausa; mantener = AM, FM o WT en píldoras abajo. A los 5 s quieto dice la banda en gris oscuro.
+	   Un toque en el puntito de arriba = play / pausa; dos toques = sleep de 1 hora. ---------- */
+	function dialReloj() {
+		if (!document.getElementById('rboTitila')) {
+			const st = document.createElement('style'); st.id = 'rboTitila';
+			st.textContent = '@keyframes rboTitila{from{opacity:1}to{opacity:.12}}';
+			document.head.appendChild(st);
+		}
+		const PASO = 50, VEC = 2, ANCHO = 170, fila = Math.round(yFila);
+		const letra = t => `font:500 ${t}px ${LETRA};color:#fff;text-align:center;white-space:nowrap;pointer-events:none`;
+		const zona = div(p, c.x - ANCHO / 2, fila - 22, ANCHO, 44, 'overflow:hidden;z-index:5;touch-action:none');
+		const nombre = div(zona, 0, 0, ANCHO, 44, letra(19) + ';line-height:44px;transition:opacity .4s,color .6s');
+		const nums = [];
+		for (let j = 0; j < 2 * VEC + 1; j++) nums.push(div(zona, 0, 0, PASO + 30, 44, letra(19) + ';line-height:44px;opacity:0'));
+		const opciones = ['AM', 'FM', 'WT'].map((t, k) => {
+			const o = div(p, c.x - 29, fila + 30 + 26 * k - 11.5, 58, 23, letra(15) + ';line-height:23px;border-radius:11.5px;opacity:0;transition:opacity .2s;z-index:6');
+			o.textContent = t; return o;
+		});
+		const zonaLuz = div(p, c.x - 30, c.y - 130 - 22 - 25, 60, 50, 'z-index:5');
+		let enDial = false, actualDial = 0, turnoDial = 0, turnoBanda = 0, nombreRadio = '', modo = 0;
+		const banda = () => radio.banda();
+		const frecuencias = () => (banda() === 'AM' || banda() === 'FM') ? radio.emisoras().map(e => e[2] ? e[2].split(' ')[0] : e[0]) : [];
+		function pintarDial(pos, anim) {
+			const f = frecuencias(), n = f.length;
+			if (!n) return;
+			const base = Math.floor(pos + 0.5);
+			nums.forEach((l, j) => {
+				const k = base - VEC + j, d = Math.abs(k - pos);
+				l.textContent = f[((k % n) + n) % n];
+				l.style.transition = anim ? 'left .3s ease-out,opacity .3s' : 'none';
+				l.style.left = Math.round(ANCHO / 2 + (k - pos) * PASO - (PASO + 30) / 2) + 'px';
+				l.style.opacity = enDial ? Math.max(0, 1 - d * 0.7) : 0;
+			});
+		}
+		function mostrarNombre() {
+			nombre.dataset.banda = '';
+			nombre.style.color = '#fff';
+			nombre.textContent = nombreRadio;
+			nombre.style.opacity = enDial ? 0 : (radio.on ? 1 : 0.4);
+		}
+		function bandaEnUnRato() {
+			const t = ++turnoBanda;
+			setTimeout(() => {
+				if (t !== turnoBanda || enDial || modo) return;
+				nombre.style.opacity = 0;
+				setTimeout(() => { if (t !== turnoBanda || enDial) return; nombre.dataset.banda = '1'; nombre.textContent = banda(); nombre.style.color = 'rgb(77,77,77)'; nombre.style.opacity = 1; }, 600);
+			}, 5000);
+		}
+		function ponerTodo() {
+			const n = radio.actual()[0].toUpperCase();
+			actualDial = frecuencias().length ? radio.pos[radio.b] : 0;
+			if (nombre.dataset.banda === '1' && n === nombreRadio && !enDial) { nombre.textContent = banda(); return; }
+			if (n !== nombreRadio) { nombreRadio = n; if (!enDial) { mostrarNombre(); bandaEnUnRato(); } return; }
+			if (!enDial && nombre.dataset.banda !== '1') nombre.style.opacity = radio.on ? 1 : 0.4;
+		}
+		function volverNombre(t) {
+			if (t !== turnoDial || modo) return;
+			enDial = false;
+			nums.forEach(l => { l.style.transition = 'opacity .8s'; l.style.opacity = 0; });
+			mostrarNombre();
+			bandaEnUnRato();
+		}
+		function opcionEn(q) { return opciones.findIndex((o, k) => Math.abs(q.x - c.x) < 69 && Math.abs(q.y - (fila + 30 + 26 * k)) < 13); }
+		function marcarMenu(m) {
+			opciones.forEach((o, k) => {
+				o.style.color = o.textContent === banda() ? '#fff' : 'rgba(255,255,255,.5)';
+				o.style.background = k === m ? 'rgba(255,255,255,.28)' : 'transparent';
+			});
+		}
+		function elegirBanda(nom) {
+			const i = BANDAS.findIndex(b => b[0] === nom), n = BANDAS.length;
+			if (i < 0 || i === radio.b) return;
+			radio.b = (i + n - 1) % n;   /* cambiarBanda pasa a la siguiente: queda en la elegida */
+			cambiarBanda();
+		}
+		/* los toques del dial: 0 = nada, 1 = tocando, 2 = deslizando, 3 = menú */
+		let id = null, x0 = 0, inicio = 0, largo = 0, marcada = -1;
+		zona.addEventListener('pointerdown', e => {
+			if (id !== null) return;
+			id = e.pointerId; x0 = enEscenario(e).x; modo = 1;
+			try { zona.setPointerCapture(e.pointerId); } catch (_) {}
+			largo = setTimeout(() => {
+				if (modo !== 1) return;
+				modo = 3; marcada = -1; marcarMenu(-1);
+				opciones.forEach(o => { o.style.opacity = 1; });
+				if (navigator.vibrate) navigator.vibrate(15);
+			}, 500);
+		});
+		zona.addEventListener('pointermove', e => {
+			if (e.pointerId !== id) return;
+			const q = enEscenario(e), dx = q.x - x0;
+			if (modo === 3) { const m = opcionEn(q); if (m !== marcada) { marcada = m; marcarMenu(m); } return; }
+			if (modo === 1 && Math.abs(dx) > 6 && frecuencias().length) {
+				modo = 2; clearTimeout(largo); enDial = true; turnoBanda++; turnoDial++;
+				inicio = actualDial; nombre.style.opacity = 0;
+			}
+			if (modo === 2) pintarDial(inicio - dx / PASO, false);
+		});
+		const fin = e => {
+			if (e.pointerId !== id) return;
+			id = null; clearTimeout(largo);
+			const q = enEscenario(e), dx = q.x - x0, m = modo; modo = 0;
+			if (m === 3) {
+				const k = opcionEn(q);
+				if (e.type === 'pointerup' && k >= 0) elegirBanda(opciones[k].textContent);
+				setTimeout(() => opciones.forEach(o => { o.style.transition = 'opacity .35s'; o.style.opacity = 0; }), 150);
+				return;
+			}
+			if (m === 2) {
+				const n = frecuencias().length, pos = inicio - dx / PASO;
+				let fin = Math.round(pos);
+				if (fin === Math.round(inicio) && Math.abs(dx) > 12) fin += dx < 0 ? 1 : -1;
+				pintarDial(fin, true);
+				const i = ((fin % n) + n) % n;
+				setTimeout(() => {
+					actualDial = i;
+					if (i !== radio.pos[radio.b]) paso(i - radio.pos[radio.b]);
+					const t = ++turnoDial;
+					setTimeout(() => volverNombre(t), 2000);
+				}, 300);
+				return;
+			}
+			if (m === 1 && e.type === 'pointerup') playPausa();
+		};
+		zona.addEventListener('pointerup', fin); zona.addEventListener('pointercancel', fin);
+		/* el puntito: un toque = play / pausa (espera a ver que no sea doble); dos toques = sleep de 1 hora */
+		let ultimoToque = 0, esperaToque = 0;
+		zonaLuz.addEventListener('pointerup', () => {
+			const ahora = performance.now();
+			if (ahora - ultimoToque < 320) { clearTimeout(esperaToque); ultimoToque = 0; alternarSleep(); return; }
+			ultimoToque = ahora;
+			esperaToque = setTimeout(playPausa, 330);
+		});
+		radio.alCambiar.push(ponerTodo);
+		/* los bordes del reloj: el izquierdo es el volumen y el derecho el brillo (deslizando arriba / abajo) */
+		const nativo = window.RadioBO || null, ALTO = 150;
+		const barra = div(p, 0, Math.round(c.y - ALTO / 2), 3, ALTO, 'border-radius:1.5px;opacity:0;pointer-events:none;z-index:6;background:rgba(255,255,255,.14)');
+		const nivel = div(barra, 0, ALTO, 3, 0, 'border-radius:1.5px;background:#f2f2ee;box-shadow:0 0 3px rgba(255,255,255,.6)');
+		let br = null, esconder = 0;
+		pag.reserva.push((pg, x, y) => pg === 2 && (x < 56 || x > 264) && Math.hypot(x - c.x, y - c.y) > 145 && y > 64 && y < fila - 24);
+		p.addEventListener('pointerdown', e => {
+			const q = enEscenario(e);
+			if (br || !(q.x < 56 || q.x > 264) || Math.hypot(q.x - c.x, q.y - c.y) <= 145 || q.y <= 64 || q.y >= fila - 24) return;
+			const vol = q.x < 56;
+			if (!vol && !(nativo && nativo.brillo)) return;
+			let v0 = radio.vol;
+			if (!vol) try { v0 = +nativo.brillo(); } catch (_) { v0 = 0.5; }
+			br = { id: e.pointerId, y: q.y, v0, vol, activo: false };
+		});
+		p.addEventListener('pointermove', e => {
+			if (!br || e.pointerId !== br.id) return;
+			const q = enEscenario(e), dy = q.y - br.y;
+			if (!br.activo) {
+				if (Math.abs(dy) < 8) return;
+				br.activo = true;
+				barra.style.left = (br.vol ? 9 : 320 - 12) + 'px';
+				clearTimeout(esconder); barra.style.transition = 'opacity .2s'; barra.style.opacity = 1;
+			}
+			const v = Math.min(1, Math.max(br.vol ? 0 : 0.06, br.v0 - dy / 300));
+			if (br.vol) ponerVolumen(v); else try { nativo.ponerBrillo(v); } catch (_) {}
+			const h = Math.round(ALTO * v); nivel.style.top = (ALTO - h) + 'px'; nivel.style.height = h + 'px';
+		});
+		const finBorde = e => { if (br && e.pointerId === br.id) { if (br.activo) esconder = setTimeout(() => { barra.style.transition = 'opacity .8s ease-out'; barra.style.opacity = 0; }, 700); br = null; } };
+		p.addEventListener('pointerup', finBorde); p.addEventListener('pointercancel', finBorde);
+		return { capas: [zona, zonaLuz, ...opciones, barra], ponerTodo };
+	}
 	/* esquinas, igual que en la página 1 */
 	boton(div(p, 0, 0, 64, 64), () => pedirModo(0));
 	boton(div(p, 0, S.H - 64, 64, 64), () => pedirModo(1));
@@ -232,7 +408,7 @@ const relojes = (() => {
 	const arrancar = () => { clearTimeout(tic); andar(++vuelta); };
 	pag.alCambiar.push(pg => { if (pg === 2) { arrancar(); pintarCompl(); } });
 	return {
-		empezar() { pintarOscuro(0); actual = armar(); for (const el of [luz, botonPlay, puntosD, compl, cuenta]) p.appendChild(el); ponerHora(); pintarLuz(); pintarIcono(); pintarPuntosDiseno(); arrancar(); pintarCompl(); setTimeout(pintarCompl, 4000); },
+		empezar() { pintarOscuro(0); actual = armar(); for (const el of [luz, botonPlay, puntosD, compl, cuenta, ...dial.capas]) p.appendChild(el); dial.ponerTodo(); ponerHora(); pintarLuz(); pintarIcono(); pintarPuntosDiseno(); arrancar(); pintarCompl(); setTimeout(pintarCompl, 4000); },
 		/* 1.48: al volver de acostado queda siempre el reloj negro */
 		ponerNegro() { if (diseno !== 3) siguiente(3); },
 		/* dónde está el reloj (en la pantalla, en pixeles) y qué radio tiene: para la transición desde acostado */
