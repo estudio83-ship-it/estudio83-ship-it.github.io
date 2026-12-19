@@ -368,12 +368,13 @@ const relojes = (() => {
 		const barra = div(p, 0, Math.round(c.y - ALTO / 2), 3, ALTO, 'border-radius:1.5px;opacity:0;pointer-events:none;z-index:6;background:rgba(255,255,255,.14)');
 		const nivel = div(barra, 0, ALTO, 3, 0, 'border-radius:1.5px;background:#f2f2ee;box-shadow:0 0 3px rgba(255,255,255,.6)');
 		let br = null, esconder = 0;
-		pag.reserva.push((pg, x, y) => pg === 2 && (x < 56 || x > 264) && Math.hypot(x - c.x, y - c.y) > 145 && y > 64 && y < fila - 24);
+		pag.reserva.push((pg, x, y) => pg === 2 && x > 264 && !!(nativo && nativo.brillo) && Math.hypot(x - c.x, y - c.y) > 145 && y > 64 && y < fila - 24);
 		p.addEventListener('pointerdown', e => {
 			const q = enEscenario(e);
 			if (br || !(q.x < 56 || q.x > 264) || Math.hypot(q.x - c.x, q.y - c.y) <= 145 || q.y <= 64 || q.y >= fila - 24) return;
 			const vol = q.x < 56;
-			if (!vol && !(nativo && nativo.brillo)) return;
+			if (vol) return;   /* 2.74: el volumen solo con los botones del costado */
+			if (!(nativo && nativo.brillo)) return;
 			let v0 = radio.vol;
 			if (!vol) try { v0 = +nativo.brillo(); } catch (_) { v0 = 0.5; }
 			br = { id: e.pointerId, y: q.y, v0, vol, activo: false };

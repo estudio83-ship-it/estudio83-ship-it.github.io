@@ -365,8 +365,11 @@ const pagina1 = (() => {
 	/* el volumen: girar el dedo alrededor del disco (sentido del reloj = más fuerte; una vuelta = medio volumen) */
 	let giro = null, apagarArco = 0;
 	const cx = 30 + 130, cy = top + 26 + 130.5;
-	pag.reserva.push((pg, x, y) => pg === 0 && Math.hypot(x - cx, y - cy) < 150 && Math.hypot(x - cx, y - cy) > 50);
+	/* 2.74: el volumen ya no se toca en la pantalla: solo con los botones del costado del teléfono */
+	const SIN_VOLUMEN_EN_PANTALLA = true;
+	if (!SIN_VOLUMEN_EN_PANTALLA) pag.reserva.push((pg, x, y) => pg === 0 && Math.hypot(x - cx, y - cy) < 150 && Math.hypot(x - cx, y - cy) > 50);
 	p.addEventListener('pointerdown', e => {
+		if (SIN_VOLUMEN_EN_PANTALLA) return;
 		const q = enEscenario(e), r = Math.hypot(q.x - cx, q.y - cy);
 		if (r <= 50 || r >= 150 || giro) return;
 		giro = { id: e.pointerId, a: Math.atan2(q.y - cy, q.x - cx), movio: 0 };

@@ -313,7 +313,8 @@ const cajon = (() => {
 	return { pintar, abrir };
 })();
 
-/* 2.68: abrir la radio = la página de la radio, AM, volumen al 10 % y sonando */
+/* 2.68: abrir la radio = AM y sonando. 2.74: volumen al 15 % (en la app del Moto, el del teléfono); en Chrome la
+   radio va entera y el volumen es el de los botones del costado */
 function arrancarEnAM() {
 	const am = BANDAS.findIndex(b => b[0] === 'AM');
 	const posAntes = radio.pos[am], bAntes = radio.b;
@@ -325,7 +326,7 @@ function arrancarEnAM() {
 	if (radio.sleepAuto) { radio.sleepEnd = 0; radio.sleepAuto = false; }
 	guardarRadio();
 	pagina1.mostrar();
-	ponerVolumen(0.10);
+	ponerVolumen(volAparato ? 0.15 : 1);
 	if (radio.on) { if (cambia) tocar(); }
 	else setTimeout(() => encender(true), 800);
 	mediaSesion(); radio.avisar();
