@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Radio para iPod · Estudio83</title>
-<meta name="description" content="La Radio B&amp;O como app para iPod touch y iPhone con iOS 6 y jailbreak. Versión 2.68.">
+<meta name="description" content="La Radio B&amp;O como app para iPod touch y iPhone con iOS 6 y jailbreak. Versión 2.90.">
 <meta name="theme-color" content="#0e0e0e">
 <style>
   :root{--bg:#0e0e0e;--card:#171717;--line:#262626;--ink:#f2f2ef;--mute:#8d8d88;--acc:#e2261c}
@@ -53,13 +53,23 @@
 <main>
   <h1>Radio para iPod</h1>
   <p class="bajada">La Radio B&amp;O como app de verdad para iPod touch 4 y iPhone 4S con iOS 6 y jailbreak: el disco, el tocadiscos con su display de puntos, los relojes y la consola de bolsillo.</p>
-  <span class="version">VERSIÓN 2.68</span>
+  <span class="version">VERSIÓN 2.90</span>
   <div class="botones">
-    <a class="boton principal" href="RadioBO-2.68.deb" download data-goatcounter-click="radio-ipod-deb"><b>Bajar RadioBO-2.68.deb</b><span>Recomendado · se instala con OpenSSH o Cydia</span></a>
-    <a class="boton" href="RadioBO-2.68.ipa" download data-goatcounter-click="radio-ipod-ipa"><b>Bajar RadioBO-2.68.ipa</b><span>Alternativa · necesita AppSync</span></a>
-    <a class="boton" href="../radio-android/" data-goatcounter-click="radio-android"><b>App para Android</b><span>Se abre en Chrome y se instala desde el menú</span></a>
+    <a class="boton principal" href="RadioBO-2.90.ipa" download data-goatcounter-click="radio-ipod-ipa"><b>Bajar Radio 2.90 (.ipa)</b><span>iPhone y iPod con iOS 6 · necesita AppSync</span></a>
+    <a class="boton" href="Consolas-2.90.ipa" download data-goatcounter-click="consolas-ipa"><b>Bajar Consolas 2.90 (.ipa)</b><span>Atari, Super, Game Boy y G&amp;W · los juegos se ponen aparte</span></a>
+    <a class="boton" href="RadioBO-2.90.deb" download data-goatcounter-click="radio-ipod-deb"><b>Radio 2.90 (.deb)</b><span>Se instala con OpenSSH o Cydia</span></a>
+    <a class="boton" href="Consolas-2.90.deb" download data-goatcounter-click="consolas-deb"><b>Consolas 2.90 (.deb)</b><span>Se instala con OpenSSH o Cydia</span></a>
+    <a class="boton" href="../radio-android/" data-goatcounter-click="radio-android"><b>Para Mac y Android</b><span>Se abre en Chrome y se instala como app</span></a>
     <a class="boton" href="../i/" data-goatcounter-click="radio-ipod-web"><b>Versión web</b><span>La de antes, sin instalar nada</span></a>
   </div>
+
+  <h2>EN LA MAC</h2>
+  <ol class="pasos">
+    <li>Abrí <b>estudio83-ship-it.github.io/radio-android</b> en Chrome, en la Mac.</li>
+    <li>Tocá los tres puntitos (arriba a la derecha) → <b>Transmitir, guardar y compartir</b> → <b>Instalar página como app</b>. (En versiones viejas de Chrome aparece como un iconito de instalar al final de la barra de direcciones.)</li>
+    <li>Queda en Aplicaciones y en el Dock: abre en su propia ventana, sin barras. Con Safari también se puede: <b>Archivo → Agregar al Dock</b>.</li>
+  </ol>
+  <p class="nota">Los .ipa son para iPhone y iPod con iOS 6: en una Mac no se abren. En la Mac va la versión de Chrome.</p>
 
   <h2>EN ANDROID</h2>
   <ol class="pasos">
@@ -70,6 +80,11 @@
 
   <h2>LO NUEVO</h2>
   <ul class="nuevo">
+<li>2.90: aparte de la Radio, la app Consolas (Atari, Super, Game Boy y G&amp;W). Galaxian y Enduro con menú de opciones antes de largar: cantidad de bichos o de autos, ráfaga, sin choques, turbo, ambiente, motor y música.</li>
+<li>2.84 a 2.87: en Consolas, el control remoto del dock del iPod hace de joystick.</li>
+<li>2.83: en la barra de la tele el texto corre suave y muestra siempre el último tema (artista y canción).</li>
+<li>2.75 a 2.82: la Radio y los juegos se separan en dos apps; en la tele, el reloj grande y la barra con el tema.</li>
+<li>2.69 a 2.74: iPhone y iPod con la misma app; controles de PS3 y parlante por Bluetooth; mejor imagen en la tele.</li>
 <li>2.68: al abrirla arranca sonando en AM, con el volumen al 10 %.</li>
 <li>2.67: vuelve la barrita del brillo en el borde derecho; el brillo va solo al 50 % de día y al 25 % de noche.</li>
 <li>2.66: soniditos de reloj de cuarzo cuando abren y cierran las bolsas, con un parlantito para apagarlos.</li>
@@ -213,9 +228,9 @@
   <ol class="pasos">
     <li>El aparato tiene que tener iOS 6 con jailbreak y <b>OpenSSH</b> instalado desde Cydia.</li>
     <li>Bajá el <code>.deb</code> a la computadora y copialo al aparato (cambiá <code>IP_DEL_IPHONE</code> por la que figura en Ajustes → Wi-Fi):
-      <pre>scp -o HostKeyAlgorithms=+ssh-rsa -o PubkeyAcceptedAlgorithms=+ssh-rsa RadioBO-2.68.deb root@IP_DEL_IPHONE:/var/root/</pre></li>
+      <pre>scp -o HostKeyAlgorithms=+ssh-rsa -o PubkeyAcceptedAlgorithms=+ssh-rsa RadioBO-2.90.deb root@IP_DEL_IPHONE:/var/root/</pre></li>
     <li>Instalala (si ya tenés una versión anterior, se instala encima):
-      <pre>ssh -o HostKeyAlgorithms=+ssh-rsa -o PubkeyAcceptedAlgorithms=+ssh-rsa root@IP_DEL_IPHONE "dpkg -i /var/root/RadioBO-2.68.deb &amp;&amp; su -c uicache mobile"</pre></li>
+      <pre>ssh -o HostKeyAlgorithms=+ssh-rsa -o PubkeyAcceptedAlgorithms=+ssh-rsa root@IP_DEL_IPHONE "dpkg -i /var/root/RadioBO-2.90.deb &amp;&amp; su -c uicache mobile"</pre></li>
     <li>Listo: el ícono aparece en la pantalla de inicio.</li>
   </ol>
   <p class="nota">La contraseña de fábrica de root es <code>alpine</code>. Si usás el <code>.ipa</code>, hace falta AppSync y un instalador de .ipa.</p>
